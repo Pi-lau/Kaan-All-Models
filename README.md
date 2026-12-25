@@ -4,14 +4,16 @@ Milli Muharip Uçak KAAN'ın üç boyutlu modelleri ve Three.js görüntüleyici
 
 ## Hemen aç
 
-HTML dosyalarını indirip tarayıcıda aç; kurulum gerekmez.
+**Tarayıcıda: https://pi-lau.github.io/Kaan-All-Models/**
+
+İstersen HTML dosyalarını indirip de açabilirsin; kurulum gerekmez.
 
 | Görüntüleyici | Model (GLB) | Sürüm |
 |---|---|---|
-| `KAAN.html` | `modeller/KAAN-1.glb` | KAAN-1 (TUS-A001): güncel boya ve gövde |
-| `KAAN_kaan1_ilk.html` | `modeller/KAAN-1_eski_govde.glb` | KAAN-1 boyası, özgün gövde |
-| `KAAN_prototip.html` | `modeller/KAAN_prototip_2024.glb` | 2024 ilk uçuş prototipi |
-| `KAAN_onceki.html` | `modeller/KAAN_ilk_boya.glb` | Özgün boya |
+| [KAAN.html](https://pi-lau.github.io/Kaan-All-Models/KAAN.html) | `modeller/KAAN-1.glb` | KAAN-1 (TUS-A001): güncel boya ve gövde |
+| [KAAN_kaan1_ilk.html](https://pi-lau.github.io/Kaan-All-Models/KAAN_kaan1_ilk.html) | `modeller/KAAN-1_eski_govde.glb` | KAAN-1 boyası, özgün gövde |
+| [KAAN_prototip.html](https://pi-lau.github.io/Kaan-All-Models/KAAN_prototip.html) | `modeller/KAAN_prototip_2024.glb` | 2024 ilk uçuş prototipi |
+| [KAAN_onceki.html](https://pi-lau.github.io/Kaan-All-Models/KAAN_onceki.html) | `modeller/KAAN_ilk_boya.glb` | Özgün boya |
 
 Görüntüleyicide kanopi ve iniş takımı açılıp kapanır; motor ateşleme, art yakıcı, fren paraşütü, koltuk fırlatma ve ses hızını aşma canlandırmaları vardır.
 
