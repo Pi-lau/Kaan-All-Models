@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadKaan } from './kaan.js';
+import { createGraphics } from './graphics.js';
 import { createEngine } from './effects/engine.js';
 import { createEjection } from './effects/ejection.js';
 import { createDragChute } from './effects/dragchute.js';
@@ -11,7 +12,7 @@ import { createWeapons } from './effects/weapons.js';
 import { createPilot } from './effects/pilot.js';
 import { createFlight } from './effects/flight.js';
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
@@ -19,6 +20,11 @@ document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xd4d7da);
+// Stüdyo fonu: yumuşak geçişli sonsuz perde
+const studio = new THREE.Mesh(new THREE.SphereGeometry(190, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+  vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'varying vec3 p; void main(){ float y=normalize(p).y; vec3 c=mix(vec3(.62,.65,.68),vec3(.2,.235,.27),smoothstep(-.02,.6,y)); c=mix(c,vec3(.36,.38,.4),smoothstep(0.,-.55,y)); gl_FragColor=vec4(c,1.); }' }));
+studio.renderOrder = -30; scene.add(studio);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.95;
 
@@ -30,7 +36,7 @@ Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, n
 sun.shadow.normalBias = 0.03;
 scene.add(sun);
 
-const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 64), new THREE.ShadowMaterial({ opacity: 0.2 }));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 64), new THREE.ShadowMaterial({ opacity: 0.42 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
@@ -60,13 +66,14 @@ function setView(name) {
   // Dar ekranda uçağın tamamı sığsın
   const k = Math.max(1, 1.35 / camera.aspect);
   camera.position.set(...p).applyAxisAngle(UP, heading).add(anchor).sub(controls.target).multiplyScalar(k).add(controls.target);
-  controls.update();
+  controls.update(); graphics.cut();
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  camera.updateProjectionMatrix(); graphics.resize();
 }
+const graphics = createGraphics(renderer, scene, camera);
 addEventListener('resize', resize);
 resize();
 setView('genel');
@@ -80,9 +87,10 @@ try {
   scene.add(kaan.model);
   const root = kaan.model.getObjectByName('KAAN');
   const engine = createEngine(kaan, root);
+  graphics.track(kaan.model, new THREE.Vector3(0, ...(root.userData.lule ?? [1.05, 2.95, -9.2]).slice(1)), engine);
   const ejection = createEjection(kaan, root);
   const drag = createDragChute(root);
-  const stage = createStage(kaan, { scene, ground, sun, camera, controls });
+  const stage = createStage(kaan, { renderer, studio, scene, ground, sun, camera, controls });
   const locate = () => { anchor.copy(stage.at); heading = stage.heading; };
   const sonic = createSonic(kaan, root, stage);
 
@@ -213,8 +221,11 @@ try {
       last.copy(want);
     }
   };
+  const quality = $('#grafik'); let keep = null; try { keep = localStorage.getItem('kaan-grafik'); } catch { /* yerel dosyada kapalı olabilir */ }
+  if (keep && [...quality.options].some((o) => o.value === keep)) { quality.value = keep; graphics.set(keep); }
+  quality.onchange = () => { graphics.set(quality.value); quality.blur(); try { localStorage.setItem('kaan-grafik', quality.value); } catch { /* önemli değil */ } };
   refresh();
-  window.kaan = Object.assign(kaan, { camera, controls, engine, ejection, drag, sonic, flight, stage, weapons, pilot, step, hold: false }); // konsoldan denemek için
+  window.kaan = Object.assign(kaan, { camera, controls, renderer, scene, graphics, engine, ejection, drag, sonic, flight, stage, weapons, pilot, step, hold: false }); // konsoldan denemek için
   status.remove();
 } catch (e) {
   console.error(e);
@@ -223,7 +234,8 @@ try {
 const timer = new THREE.Timer();
 renderer.setAnimationLoop((time) => {
   timer.update(time);
-  if (!window.kaan?.hold) step(Math.min(.1, timer.getDelta()));
+  const dt = timer.getDelta();
+  if (!window.kaan?.hold) step(Math.min(.1, dt));
   if (window.kaan?.flight.state.mode !== 'pilot') controls.update();
-  renderer.render(scene, camera);
+  graphics.render(dt);
 });

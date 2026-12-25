@@ -22,7 +22,7 @@ function flame(radius, core) {
         vec3 dry=mix(vec3(1.,.62,.25),vec3(.95,.35,.1),v);
         vec3 wet=core>.5?mix(vec3(1.,.93,.8),vec3(.6,.62,1.),smoothstep(.1,.6,v)):mix(vec3(1.,.6,.22),vec3(.55,.35,.9),smoothstep(.15,.75,v));
         vec3 c=mix(dry,wet,ab)+core*d*vec3(1.,.8,.55);
-        a=clamp(a*mix(.6,1.,ab)+core*d*f*.6*power,0.,1.); gl_FragColor=vec4(c*a*1.15,a*.8); }`,
+        a=clamp(a*mix(.6,1.,ab)+core*d*f*.6*power,0.,1.); gl_FragColor=vec4(pow(c,vec3(2.2))*a*mix(2.2,3.4,ab),a*.6); }`,
   }));
   m.frustumCulled = false;
   return m;

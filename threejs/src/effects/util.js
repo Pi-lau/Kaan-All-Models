@@ -25,17 +25,21 @@ export class Puffs extends THREE.Points {
     g.setAttribute('look', new THREE.BufferAttribute(new Float32Array(count * 3), 3)); // boyut, alfa, sıcaklık (-1: kara duman)
     super(g, new THREE.ShaderMaterial({
       ...glow,
-      vertexShader: `attribute vec3 look; varying vec2 k;
-        void main(){ k=look.yz; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p;
+      vertexShader: `attribute vec3 look; varying vec2 k; varying vec2 id;
+        void main(){ k=look.yz; id=vec2(fract(float(gl_VertexID)*.618)*61.,fract(float(gl_VertexID)*.755)*47.); vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p;
           gl_PointSize=min(look.x*projectionMatrix[1][1]*uH/-p.z, 1000.); }`.replace('attribute', 'uniform float uH; attribute'),
-      fragmentShader: `varying vec2 k; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=k.x*pow(max(0.,1.-d*d),1.6);
-        if(a<.003) discard; gl_FragColor=vec4(mix(mix(vec3(.93,.94,.95),vec3(.13,.12,.12),clamp(-k.y,0.,1.)),vec3(1.,.55,.15),clamp(k.y,0.,1.))*a,a); }`,
+      fragmentShader: `varying vec2 k, id;
+        float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*1.7+p.y); }
+        float n2(vec2 x){ vec2 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+        void main(){ vec2 q=gl_PointCoord-.5; float d=length(q)*2., c=cos(id.x), s=sin(id.x); q=mat2(c,s,-s,c)*q; float n=.55*n2(q*5.+id)+.3*n2(q*11.+id)+.15*n2(q*24.+id);
+        float a=k.x*pow(max(0.,1.-d*d),1.2)*smoothstep(.12,.72,n*1.15+.28-d*.45)*1.25; a=min(a,1.); float lit=.62+.7*n-.35*q.y;
+        if(a<.003) discard; gl_FragColor=vec4(mix(mix(vec3(.86,.88,.9)*lit,vec3(.03,.027,.026)*lit*1.3,clamp(-k.y,0.,1.)),mix(vec3(1.6,.28,.03),vec3(9.,3.6,.8),smoothstep(.35,.75,n)),clamp(k.y,0.,1.))*a,a); }`,
       uniforms: { uH: { value: 400 } },
     }));
     this.count = count;
     this.frustumCulled = false;
     const size = new THREE.Vector2();
-    this.onBeforeRender = (r) => { this.material.uniforms.uH.value = r.getDrawingBufferSize(size).y / 2; };
+    this.onBeforeRender = (r) => { this.material.uniforms.uH.value = (r.getRenderTarget()?.height ?? r.getDrawingBufferSize(size).y) / 2; };
   }
   set(i, x, y, z, size, alpha, heat = 0) {
     this.geometry.attributes.position.setXYZ(i, x, y, z);

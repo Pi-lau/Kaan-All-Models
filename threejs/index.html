@@ -11,6 +11,7 @@
   #panel { position: fixed; left: 16px; right: 16px; bottom: 16px; width: fit-content; margin: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 10px 16px; background: #f4f5f6; border-radius: 8px; }
   #panel div { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
   label { display: flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+  select { font: inherit; color: inherit; background: #dfe3e6; border: 0; border-radius: 5px; padding: 4px 6px; }
   input { accent-color: #3d4c5b; }
   button { font: inherit; color: inherit; border: 0; background: #dfe3e6; border-radius: 5px; padding: 6px 11px; cursor: pointer; }
   button:hover { background: #cdd3d8; }
@@ -46,6 +47,7 @@
     <label><input type="checkbox" data-toggle="takim" checked>İniş takımı</label>
     <label><input type="checkbox" data-toggle="fren">Fren paraşütü</label>
     <label><input type="checkbox" data-toggle="muhimmat">Mühimmat</label>
+    <label>Grafik <select id="grafik"><option value="otomatik">Otomatik</option><option value="ultra">Ultra</option><option value="dengeli">Dengeli</option><option value="performans">Performans</option></select></label>
   </div>
   <div><button id="pilot">Kontrolü al</button><button id="kalkis">Kalkış yap</button><button id="inis">İniş yap</button><button id="firlat">Koltuğu fırlat</button><button id="ses">Ses hızını aş</button></div>
 </div>

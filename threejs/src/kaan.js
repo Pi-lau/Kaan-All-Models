@@ -1,4 +1,5 @@
 import { AnimationMixer, LoopOnce } from 'three';
+import { finish } from './materials.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const GEAR = ['Inis_Takimi_Ana_Sol', 'Inis_Takimi_Ana_Sag', 'Inis_Takimi_Burun'];
@@ -10,12 +11,12 @@ const STORES = ['Muhimmat_Dis', 'Muhimmat_Orta', 'Muhimmat_Ic'];
  */
 export async function loadKaan(url = 'kaan.glb') {
   const { scene: model, animations } = await new GLTFLoader().loadAsync(url);
-  let engine;
+  let engine; const done = new Set();
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = !o.material.transparent;
     o.receiveShadow = true;
-    if (o.material.map) o.material.map.anisotropy = 8;
+    if (!done.has(o.material)) { done.add(o.material); finish(o.material); }
     if (o.material.name === 'Motor') engine = o.material;
   });
   const full = engine.emissiveIntensity;

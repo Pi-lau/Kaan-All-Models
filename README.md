@@ -18,6 +18,8 @@ Milli Muharip Uçak KAAN'ın üç boyutlu modelleri ve Three.js görüntüleyici
 
 Görüntüleyicide pistten kalkış, seyir ve piste iniş yapılır; “Kontrolü al” ile uçak klavyeyle uçurulur (W/S gaz-fren, A/D dümen, Num 8/5 veya ↑/↓ burun, Num 4/6 veya ←/→ yatış, G takım, Boşluk ateş, Tab silah, V kamera, C geri bakış, F atlama); kanopi ve iniş takımı açılıp kapanır; motor ateşleme, art yakıcı, fren paraşütü, koltuk fırlatma ve ses hızını aşma canlandırmaları vardır.
 
+Görüntü: zamansal kenar yumuşatma, HDR ışık, temas gölgesi, hacimli bulutlar. Yavaş bilgisayarda kalite kendiliğinden iner; “Grafik” menüsünden de seçilir.
+
 GLB dosyalarındaki animasyonlar: `Kokpit_Ac`, `Inis_Takimi_Topla`.
 
 ## Kaynak dosyalar

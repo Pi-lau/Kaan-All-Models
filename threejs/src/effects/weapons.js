@@ -45,7 +45,7 @@ export function createWeapons(kaan, stage, scene) {
     return { at: new THREE.Vector3(x, 5, z), boxes, sprite: s, alive: true, chased: 0, burn: 0 };
   });
   const lockMark = mark('#ff3a26'); lockMark.scale.setScalar(.06); field.add(lockMark);
-  const scorch = [...Array(12)].map(() => { const m = flat(new THREE.CircleGeometry(1, 32), 0x171513, -5, .7); m.visible = false; field.add(m); return m; });
+  const scorch = [...Array(12)].map(() => { const m = flat(new THREE.CircleGeometry(1.25, 40), 0x0c0a09, -5, .85); m.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 sp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsp=position.xy;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 sp;').replace('#include <map_fragment>', 'float sr=length(sp)+.09*sin(atan(sp.y,sp.x)*7.)+.05*sin(atan(sp.y,sp.x)*17.+2.); diffuseColor.a*=smoothstep(1.1,.25,sr);'); }; m.visible = false; field.add(m); return m; });
   const flash = new THREE.PointLight(0xffa050, 0, 600, 1.4); scene.add(flash);
 
   // ---- Duman ve ateş: ortak havuz, her tanecik doğduğu yerde kalır
