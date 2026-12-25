@@ -1,0 +1,128 @@
+# Blender 4.1.0 MTL File: 'TUSAS_MMU_KAAN_V5_Nete.blend'
+# www.blender.org
+
+newmtl MMU_Cam_Kaplama
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 0.968182
+illum 6
+map_Kd C:/Color_V1.png
+map_Ns C:/Roughness_V1.png
+map_Bump -bm 1.000000 C:/Normal_V1.png
+
+newmtl MMU_Dis_Kaplama
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd C:/Color_V1.png
+map_Ns C:/Roughness_V1.png
+map_Bump -bm 1.000000 C:/Normal_V1.png
+
+newmtl MMU_Dis_Kaplama_Metal
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 3
+map_Kd C:/Color_V1.png
+map_Ns C:/Roughness_V1.png
+map_Bump -bm 1.000000 C:/Normal_V1.png
+
+newmtl MMU_Dis_Kaplama_Mirrored
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd C:/MMU_DisKaplama_X3_Mirrored_V1.png
+map_Ns C:/Roughness_V2.png
+map_Bump -bm 1.000000 C:/Normal_V2.png
+
+newmtl MMU_Kokpit_Kaplama
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd C:/Color_V1.png
+map_Ns C:/Roughness_V1.png
+map_Ke C:/Emission_V1.png
+map_Bump -bm 1.000000 C:/Normal_V1.png
+
+newmtl Metal
+Ns 422.499969
+Ka 1.000000 1.000000 1.000000
+Kd 0.800000 0.800000 0.800000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 3
+
+newmtl Motor
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.800007 0.779992 0.444841
+Ks 0.500000 0.500000 0.500000
+Ke 16.015247 5.316632 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+
+newmtl NonUv
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.800000 0.800000 0.800000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+
+newmtl ROKET_ALEV
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.800094 0.490674 0.000000
+Ks 0.500000 0.500000 0.500000
+Ke 4.000470 2.453370 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+
+newmtl ROKET_CAM
+Ns 1000.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd C:/Rockets_Roughness_V1.png
+
+newmtl ROKET_GOVDE
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd C:/Rockets_V1.png
+map_Ns C:/Rockets_Roughness_V1.png
+map_Bump -bm 1.000000 C:/Rockets_Normal_V1.png
+
+newmtl Siyah
+Ns 0.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.005155 0.005155 0.005155
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2

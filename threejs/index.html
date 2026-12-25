@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMU KAAN</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #d4d7da; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; color: #1d2329; }
+  canvas { display: block; touch-action: none; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  #panel { position: fixed; left: 16px; right: 16px; bottom: 16px; width: fit-content; margin: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 10px 16px; background: #f4f5f6; border-radius: 8px; }
+  #panel div { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+  label { display: flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+  input { accent-color: #3d4c5b; }
+  button { font: inherit; color: inherit; border: 0; background: #dfe3e6; border-radius: 5px; padding: 6px 11px; cursor: pointer; }
+  button:hover { background: #cdd3d8; }
+  #panel div:first-child, #panel div:last-child { gap: 6px; }
+  #firlat, #ses { background: #3d4c5b; color: #fff; }
+  #firlat:hover, #ses:hover { background: #2c3945; }
+  :disabled, label:has(:disabled) { opacity: .45; cursor: default; }
+  #mach { position: fixed; top: 20px; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="status">Model yükleniyor…</div>
+<div id="mach" hidden></div>
+<div id="panel">
+  <div><button data-view="genel">Genel</button><button data-view="ust">Üst</button><button data-view="arka">Arka</button><button data-view="kokpit">Kokpit</button><button data-view="alt">Alt</button></div>
+  <div>
+    <label><input type="checkbox" data-toggle="donus">Otomatik dönüş</label>
+    <label><input type="checkbox" data-toggle="motor">Motoru ateşle</label>
+    <label><input type="checkbox" data-toggle="kanopi">Kokpit açık</label>
+    <label><input type="checkbox" data-toggle="takim" checked>İniş takımı</label>
+    <label><input type="checkbox" data-toggle="fren">Fren paraşütü</label>
+    <label><input type="checkbox" data-toggle="muhimmat">Mühimmat</label>
+  </div>
+  <div><button id="firlat">Koltuğu fırlat</button><button id="ses">Ses hızını aş</button></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
