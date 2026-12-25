@@ -8,8 +8,8 @@ import * as THREE from 'three';
 // dpr: ekran ölçeği sınırı, max: çıkıştaki en fazla piksel (milyon), scale: sahnenin çizildiği oran
 export const LEVELS = {
   ultra: { dpr: 2, max: 8.3, scale: 1, samples: 4, ao: 14 },
-  dengeli: { dpr: 1.25, max: 2.8, scale: .72, samples: 0, ao: 10 },
-  performans: { dpr: 1, max: 2.1, scale: .55, samples: 0, ao: 0 },
+  dengeli: { dpr: 1.25, max: 2.0745, scale: .8, samples: 0, ao: 10 },
+  performans: { dpr: 1, max: 1.4405, scale: .62, samples: 0, ao: 0 },
 };
 const ORDER = ['ultra', 'dengeli', 'performans'], MIPS = 6;
 
