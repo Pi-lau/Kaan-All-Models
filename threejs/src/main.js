@@ -13,7 +13,6 @@ import { createPilot } from './effects/pilot.js';
 import { createFlight } from './effects/flight.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);

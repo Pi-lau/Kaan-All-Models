@@ -5,10 +5,11 @@ import * as THREE from 'three';
  * Zamansal adım her karede piksel içinde farklı bir noktayı çizer ve önceki kareleri hareketi izleyerek biriktirir;
  * düşük çizim çözünürlüğünde bile tam çözünürlükte sonuç verir.
  */
+// dpr: ekran ölçeği sınırı, max: çıkıştaki en fazla piksel (milyon), scale: sahnenin çizildiği oran
 export const LEVELS = {
-  ultra: { scale: 1, samples: 4, ao: 14 },
-  dengeli: { scale: .77, samples: 0, ao: 10 },
-  performans: { scale: .58, samples: 0, ao: 0 },
+  ultra: { dpr: 2, max: 8.3, scale: 1, samples: 4, ao: 14 },
+  dengeli: { dpr: 1.25, max: 2.8, scale: .72, samples: 0, ao: 10 },
+  performans: { dpr: 1, max: 2.1, scale: .55, samples: 0, ao: 0 },
 };
 const ORDER = ['ultra', 'dengeli', 'performans'], MIPS = 6;
 
@@ -96,10 +97,11 @@ export function createGraphics(renderer, scene, camera) {
       gl_FragColor.rgb+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)/160.; }`,
   { color: null, bloom: null, depth: null, time: 0, heat: 0, near: .1, far: 100, sharp: .3, jetA: new THREE.Vector4(), jetB: new THREE.Vector4() }, { toneMapped: true });
 
-  let level = 'ultra', auto = true, W = 1, H = 1, main, lit, hist = [], chain = [], frame = 0, fresh = true, slow = 0, ema = 16;
+  let level = 'dengeli', auto = true, W = 1, H = 1, main, lit, hist = [], chain = [], frame = 0, fresh = true, slow = 0, ema = 16;
   const size = new THREE.Vector2(), prevView = new THREE.Matrix4(), prevCraft = new THREE.Matrix4(), inv = new THREE.Matrix4(), craft = { model: null, jets: null }, a = new THREE.Vector3(), b = new THREE.Vector3();
   const drop = () => { main?.depthTexture.dispose(); for (const t of [main, lit, ...hist, ...chain]) t?.dispose(); };
   function build() {
+    const L = LEVELS[level]; renderer.getSize(size); renderer.setPixelRatio(Math.min(devicePixelRatio, L.dpr, Math.sqrt(L.max * 1e6 / Math.max(1, size.x * size.y))));
     renderer.getDrawingBufferSize(size); W = size.x; H = size.y; drop();
     const { scale, samples, ao } = LEVELS[level], w = Math.round(W * scale), h = Math.round(H * scale);
     main = target(w, h, { depthBuffer: true, samples, depthTexture: new THREE.DepthTexture(w, h, THREE.FloatType) });
@@ -113,7 +115,7 @@ export function createGraphics(renderer, scene, camera) {
   return {
     get level() { return level; }, get auto() { return auto; }, supported: ok,
     /** 'otomatik' ya da LEVELS'tan biri */
-    set(name) { auto = name === 'otomatik'; level = auto ? 'ultra' : name; slow = 0; ema = 16; if (ok) build(); },
+    set(name) { auto = name === 'otomatik'; level = auto ? 'dengeli' : name; slow = 0; ema = 16; if (ok) build(); },
     resize() { if (ok) build(); },
     /** Kamera birden yer değiştirdiğinde eski kareleri unut */
     cut() { fresh = true; },
