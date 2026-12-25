@@ -97,6 +97,47 @@ function kaan1({ x, y, z, n, part, img }) {
   return [K.white];
 }
 
+// ---- KAAN yazılı gri kaplama: koyu ön gövde, parçalı geçiş, açık gri arka gövde (havadan çekilmiş fotoğraftan)
+const G = {
+  light: [139, 152, 159], fin: [141, 154, 160], under: [106, 116, 122], darkTop: [64, 71, 77], darkLow: [50, 55, 59], radome: [198, 207, 209],
+  line: [40, 44, 47], seal: [186, 178, 128], white: [226, 230, 230],
+};
+// Uzunlamasına şeritler: önde koyu zemine açık parçalar, ortadan sonra açık zemine koyu aralıklar. k: 0 = tam koyu, 1 = tam açık
+function dashes(z, lat, pitch, k) {
+  if (k <= 0) return false; if (k >= 1) return true;
+  const q = lat / pitch, row = Math.floor(q + .2), f = q + .2 - row, gap = f < .4; // f<.4: şeritler arası koyu aralık
+  const s = (z + .35*lat) / 1.05 + hash(row, 7)*9, c = Math.floor(s), t = s - c;
+  if (!gap) return k > .5 || (hash(row, c) < k*2.1 && t > .07 && t < .5 + .5*hash(c, row));
+  return k > .5 && !(hash(row, c + 40) < (1 - k)*2 && t > .1*(k - .5));
+}
+function kaanGri({ x, y, z, n, part, img }) {
+  const side = x >= 0 ? 1 : -1, ax = Math.abs(x), outer = n[0]*side > 0, up = n[1] > -.02, hinge = -7.83 - .651*(y - 4.5);
+  if (part.startsWith('Kapak_')) return [part.includes('Burun') ? G.darkLow : G.under];
+  if (part === 'Yatay_Kuyruk' || part === 'Kanat_Hucum_Kenari') return [up ? G.light : G.under];
+  const rudder = part.startsWith('Dikey');
+  if (rudder || (z < -5.8 && ((y > 4.16 && ax > 1.62) || (y > 3.7 && ax > 1.5 && Math.abs(n[1]) < .75)))) {
+    const f = z - hinge, lead = -6.38 - .826*(y - 4.5) - z;
+    if (y > 4.42 && f < .03 && f > -.05) return [G.line];
+    if (y > 4.42 && f <= -.05 && f > -.075) return [G.seal];
+    if (rudder || f < 0 || !outer) return [G.fin];
+    if (y > 6.6 && y < 6.68 && lead < .22) return [G.white];
+    if (y > 5.72 && y < 6.12 && Math.abs(z - (hinge + .93)) < .035) return [G.white]; // formasyon ışığı
+    return [G.fin, img.flag((hinge + .76 - z) / .54, (6.5 - y) / .36) ?? img.tusas(side * (hinge + .62 - z) / 1 + .5, (5.72 - y) / .36)];
+  }
+  if (z > 8.85 + .1*(hash(Math.floor((up ? ax + 9 : y) / .1), 3) - .5)) return [G.radome];
+  const spread = (c, d, k, lat, pitch) => (dashes(z, lat, pitch, k) ? c : d);
+  if (up) {
+    const lat = ax - .8*(y - 3.2), front = 1.3 + .72*(lat + 1), k = (front - z) / 4.2;
+    if (ax > 3.35 && z < 0) { const lead = -.95 - .79*(ax - 3.15); return [z > lead - .5 && z < lead - .42 ? G.line : G.light]; }
+    const c = spread(G.light, y < 3.3 && ax > 1.4 && z > 4.4 ? G.darkLow : G.darkTop, k, lat, .19);
+    if (ax > .15 && y > 3.9 && z > 2) { const s = (y - ax) * Math.SQRT1_2 - .1*(z - 3.6), w = img.kaan(side * (3.6 - z) / 2.5 + .5, (3.15 - s) / .78); if (w) return [c, w]; }
+    if (Math.abs(z - 5.1) < .22 && Math.abs(y - 3.95 - .1*(z - 5.1)) < .035 && ax > .9) return [G.line];
+    return [c];
+  }
+  if (ax > 2.35 && y > 3 && z < 3.4) return [G.under]; // kanat altı
+  return [spread(G.under, G.darkLow, (3.75 + .25*(y - 2.5) - z) / 4.4, y + (n[1] < -.8 ? ax : 0), .19)];
+}
+
 async function image(svg, w, h) {
   const d = await sharp(Buffer.from(svg)).resize(w, h, { fit: 'fill' }).ensureAlpha().raw().toBuffer();
   /** u,v: 0..1 (v aşağı) -> [r,g,b,alfa] */
@@ -166,7 +207,12 @@ export async function paint({ groups, data, left, filled, W, H, decals, livery }
 
   const logo = await image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 102"><g fill="#23282b"><text x="6" y="60" font-family="Arial" font-weight="bold" font-style="italic" font-size="30" textLength="214">TURKISH</text><text x="30" y="90" font-family="Arial" font-weight="bold" font-style="italic" font-size="26" textLength="190">AEROSPACE</text><path d="M222 48L296 8L262 44L250 98L244 54Z"/></g></svg>`, 900, 306);
   const tail = await image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 102"><text x="8" y="86" font-family="Arial" font-weight="bold" font-style="italic" font-size="98" fill="#202427" textLength="434" lengthAdjust="spacingAndGlyphs">TUS-A001</text></svg>`, 1350, 306);
-  const img = { flag, logo, tail }, extra = [], stats = { tasinan: 0, kalan: 0 };
+  // Yatay kesikli KAAN yazısı: harfler bantlara bölünüp hafifçe kaydırılır
+  const glyphs = 'M0 0H24V36L54 0H84L48 43L86 100H56L32 62L24 72V100H0Z M88 100L122 0H152L186 100H160L154 81H120L114 100ZM127 60H147L137 28Z M190 100L224 0H254L288 100H262L256 81H222L216 100ZM229 60H249L239 28Z M296 100V0H322L350 56V0H374V100H348L320 44V100Z';
+  const bands = [[0, 30, 2], [30, 27, -3], [57, 14, 4], [71, 29, 0]];
+  const kaanCut = await image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><defs>${bands.map(([y, h], i) => `<clipPath id="b${i}"><rect x="-60" y="${y}" width="520" height="${h}"/></clipPath>`).join('')}</defs><g transform="translate(24) skewX(-8)" fill="#030405" fill-rule="evenodd">${bands.map(([, , dx], i) => `<g transform="translate(${dx})"><g clip-path="url(#b${i})"><path d="${glyphs}"/></g></g>`).join('')}</g></svg>`, 1600, 460);
+  const tusas = await image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 108"><g fill="#1b2023" font-family="Arial" font-weight="bold" font-style="italic"><text x="4" y="66" font-size="23" textLength="200" lengthAdjust="spacingAndGlyphs">TÜRK HAVACILIK</text><text x="26" y="92" font-size="21" textLength="164" lengthAdjust="spacingAndGlyphs">UZAY SANAYİİ</text><path d="M214 42L298 6L262 44L246 104L240 54Z"/></g></svg>`, 1200, 432);
+  const img = { flag, logo, tail, kaan: kaanCut, tusas }, colour = livery === 'kaan1' ? kaan1 : kaanGri, extra = [], stats = { tasinan: 0, kalan: 0 };
   const layers = [data, left, Buffer.alloc(W*H*3)].map(d => ({ data: d, used: new Uint8Array(W*H) }));
   if (livery === 'kaan1') for (const g of groups.values()) if (g.part === 'Egzoz_Nozulu') // lüleler videoda renksiz, koyu metal
     raster(g, W, H, (i) => { data[i*3] = data[i*3+1] = data[i*3+2] = lum[i]; });
@@ -174,13 +220,13 @@ export async function paint({ groups, data, left, filled, W, H, decals, livery }
   for (const g of groups.values()) {
     if (!/^MMU_Dis_Kaplama(_Mirrored)?$/.test(g.m) || !PARTS.test(g.part)) continue;
     const out = g.m.endsWith('_Mirrored') ? left : data, door = g.part.startsWith('Kapak_');
-    if (livery === 'kaan1') {
+    if (livery !== 'prototip') {
       // Atlasta bazı yüzeyler aynı alanı paylaşıyor. Rengi çakışan üçgen ek atlasa taşınır.
       const base = g.m.endsWith('_Mirrored') ? 1 : 0, keep = [], ek = [];
       for (let t = 0; t < g.idx.length; t += 3) {
         const tri = { ...g, idx: g.idx.slice(t, t + 3) }, px = [];
         raster(tri, W, H, (i, x, y, z, n) => {
-          const [c, over] = kaan1({ x, y, z, n, part: g.part, img }), d = 1 + (detail[i] - 1) * .55; // yeni kaplama daha pürüzsüz
+          const [c, over] = colour({ x, y, z, n, part: g.part, img }), d = 1 + (detail[i] - 1) * .55; // yeni kaplama daha pürüzsüz
           px.push([i, ...c.map((v, k) => clamp(Math.round((over ? v + (over[k] - v)*over[3] : v) * d), 0, 255))]);
         });
         const clash = (L) => { let n = 0; for (const [i, ...c] of px) if (L.used[i] && c.some((v, k) => Math.abs(v - L.data[i*3+k]) > 22)) n++; return n > Math.max(2, px.length * .02); };

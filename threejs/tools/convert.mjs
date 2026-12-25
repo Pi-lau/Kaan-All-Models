@@ -1,5 +1,6 @@
 // OBJ + doku atlası -> public/kaan.glb
-//   npm run convert              KAAN-1 (TUS-A001)
+//   npm run convert             KAAN yazılı gri kaplama, KAAN-1 gövdesi
+//   npm run convert -- kaan1    KAAN-1 (TUS-A001)
 //   npm run convert -- prototip ilk uçuş prototipi, 21.02.2024
 //   npm run convert -- klasik   modelin orijinal boyası
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { apply, body, warpFor } from './shape.mjs';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsEmissiveStrength, EXTTextureWebP } from '@gltf-transform/extensions';
 
-const LIVERY = ['klasik', 'prototip'].find(k => process.argv.includes(k)) ?? 'kaan1', PROTO = LIVERY !== 'klasik', K1 = LIVERY === 'kaan1';
+const LIVERY = ['klasik', 'prototip', 'kaan1'].find(k => process.argv.includes(k)) ?? 'kaan', PROTO = LIVERY !== 'klasik', GRI = LIVERY === 'kaan', K1 = GRI || LIVERY === 'kaan1'; // K1: KAAN-1 gövde biçimi
 const SRC = new URL('../../', import.meta.url);
 const OBJ = new URL('TUSAS_MMU_KAAN_V5_Nete.obj', SRC);
 const TEX = new URL('MMU_DisKaplama_X31.png', SRC);
@@ -159,18 +160,18 @@ if (LIVERY === 'prototip') {
   rod('Burun_Probu', 'Prob', .007, .007, .26, [0, 3.47, 12.05], 'x');
 }
 if (K1) {
-  // Burun üstünde tek prob, hücum açısı kanatçıkları
-  rod('Burun_Probu', 'Prob', .06, .03, .4, [0, 3.62, 11.42]);
-  rod('Burun_Probu', 'Prob', .028, .014, 1.4, [0, 3.64, 12.25]);
-  rod('Burun_Probu', 'Prob', .006, .006, .44, [0, 3.64, 12.3], 'y');
-  rod('Burun_Probu', 'Prob', .006, .006, .3, [0, 3.64, 12.02], 'x');
-  for (const y of [3.42, 3.86]) rod('Burun_Probu', 'Prob', .014, .014, .07, [0, y, 12.3]);
-  for (const x of [-.15, .15]) rod('Burun_Probu', 'Prob', .014, .014, .07, [x, 3.64, 12.02]);
+  // Burun ucunun tam ortasından çıkan prob, hücum açısı kanatçıkları
+  rod('Burun_Probu', 'Prob', .05, .028, .34, [0, 3.448, 11.68]);
+  rod('Burun_Probu', 'Prob', .028, .014, 1.4, [0, 3.448, 12.35]);
+  rod('Burun_Probu', 'Prob', .006, .006, .44, [0, 3.448, 12.4], 'y');
+  rod('Burun_Probu', 'Prob', .006, .006, .3, [0, 3.448, 12.12], 'x');
+  for (const y of [3.228, 3.668]) rod('Burun_Probu', 'Prob', .014, .014, .07, [0, y, 12.4]);
+  for (const x of [-.15, .15]) rod('Burun_Probu', 'Prob', .014, .014, .07, [x, 3.448, 12.12]);
   for (const sx of [-1, 1]) for (const [x, y] of [[.85, 3.32], [.76, 3.05]]) rod('Burun_Probu', 'Prob', .014, .014, .2, [sx * x, y, 8.62], 'x');
   // Ön cam önünde IRST, burun altında elektro-optik hedefleme penceresi
-  housing('IRST', 'Beyaz', [[.29, 4.2, 8.32], [-.29, 4.2, 8.32], [-.27, 4.4, 7.68], [.27, 4.4, 7.68]],
+  if (!GRI) housing('IRST', 'Beyaz', [[.29, 4.2, 8.32], [-.29, 4.2, 8.32], [-.27, 4.4, 7.68], [.27, 4.4, 7.68]],
     [[.13, 4.7, 8.02], [-.13, 4.7, 8.02], [-.15, 4.73, 7.7], [.15, 4.73, 7.7]], [null, 'Irst_Cam', 'Koyu_Cam', null, 'Koyu_Cam']);
-  housing('EOTS', 'Eots_Cerceve', [[.2, 2.5, 8.62], [-.2, 2.5, 8.62], [-.27, 2.45, 7.75], [.27, 2.45, 7.75]],
+  if (!GRI) housing('EOTS', 'Eots_Cerceve', [[.2, 2.5, 8.62], [-.2, 2.5, 8.62], [-.27, 2.45, 7.75], [.27, 2.45, 7.75]],
     [[.1, 2.24, 8.36], [-.1, 2.24, 8.36], [-.14, 2.19, 7.98], [.14, 2.19, 7.98]], Array(5).fill('Eots_Cam'));
   quad('HUD', 'Hud_Cam', [[-.13, 4.6, 6.86], [.13, 4.6, 6.86], [.11, 4.9, 6.74], [-.11, 4.9, 6.74]], [0, .3, 1]);
   // Hava alığı: altın rengi astarlı dış ve iç dudak, içeride koyu perde (ölçüler modelin kesitinden)
@@ -292,16 +293,16 @@ const atlas = doc.createTexture('MMU_Atlas').setImage(new Uint8Array(webp)).setM
 const atlasLeft = doc.createTexture('MMU_Atlas_Sol').setImage(new Uint8Array(webpLeft)).setMimeType('image/webp');
 const atlasEk = ek && doc.createTexture('MMU_Atlas_Ek').setImage(new Uint8Array(webpEk)).setMimeType('image/webp');
 const M = {
-  ...(ek && { MMU_Ek: { map: 1, r: .6, m: .15 } }),
-  MMU_Dis_Kaplama:          { map: 1, r: .6,  m: .15 },
-  MMU_Dis_Kaplama_Mirrored: { map: 1, r: .6,  m: .15 },
+  ...(ek && { MMU_Ek: { map: 1, r: GRI ? .75 : .6, m: GRI ? .05 : .15 } }),
+  MMU_Dis_Kaplama:          { map: 1, r: GRI ? .75 : .6, m: GRI ? .05 : .15 },
+  MMU_Dis_Kaplama_Mirrored: { map: 1, r: GRI ? .75 : .6, m: GRI ? .05 : .15 },
   MMU_Dis_Kaplama_Metal:    { map: 1, r: .5, m: .6 },
   MMU_Kokpit_Kaplama:       { map: 1, r: .7,  m: 0, em: 1, c: [.4, .4, .4] },
   MMU_Cam_Kaplama:          { map: 1, r: .06, m: 0, a: .62 },
-  Kanopi_Cerceve: { c: K1 ? [.456, .314, .084] : [.68, .65, .28], r: .55, m: 0 },
+  Kanopi_Cerceve: { c: GRI ? [.035, .042, .05] : K1 ? [.456, .314, .084] : [.68, .65, .28], r: .55, m: 0 },
   Kanopi_Cam: K1 ? { c: [.09, .13, .16], r: .04, m: 0, a: .42 } : { c: [.42, .48, .52], r: .05, m: 0, a: .24 },
   Siyah_Cerceve: { c: [.01, .01, .012], r: .5, m: 0 },
-  Beyaz:      { c: [.571, .571, .521], r: .6, m: .1 },
+  Beyaz:      { c: GRI ? [.258, .314, .347] : [.571, .571, .521], r: .6, m: .1 },
   Dikme:      { c: [.1, .105, .11], r: .4, m: .7 },
   Irst_Cam:   { c: [.3, .16, .1], r: .12, m: .6 },
   Hud_Cam:    { c: [.05, .5, .2], r: .1, m: 0, a: .5, e: [.02, .5, .15], s: 1 },

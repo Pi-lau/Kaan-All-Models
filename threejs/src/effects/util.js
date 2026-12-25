@@ -22,14 +22,14 @@ export class Puffs extends THREE.Points {
   constructor(count) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-    g.setAttribute('look', new THREE.BufferAttribute(new Float32Array(count * 3), 3)); // boyut, alfa, sıcaklık
+    g.setAttribute('look', new THREE.BufferAttribute(new Float32Array(count * 3), 3)); // boyut, alfa, sıcaklık (-1: kara duman)
     super(g, new THREE.ShaderMaterial({
       ...glow,
       vertexShader: `attribute vec3 look; varying vec2 k;
         void main(){ k=look.yz; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p;
           gl_PointSize=min(look.x*projectionMatrix[1][1]*uH/-p.z, 1000.); }`.replace('attribute', 'uniform float uH; attribute'),
       fragmentShader: `varying vec2 k; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=k.x*pow(max(0.,1.-d*d),1.6);
-        if(a<.003) discard; gl_FragColor=vec4(mix(vec3(.93,.94,.95),vec3(1.,.55,.15),k.y)*a,a); }`,
+        if(a<.003) discard; gl_FragColor=vec4(mix(mix(vec3(.93,.94,.95),vec3(.13,.12,.12),clamp(-k.y,0.,1.)),vec3(1.,.55,.15),clamp(k.y,0.,1.))*a,a); }`,
       uniforms: { uH: { value: 400 } },
     }));
     this.count = count;

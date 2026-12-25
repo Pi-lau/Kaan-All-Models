@@ -82,6 +82,7 @@ for (const [k, x, z] of [['Muhimmat_Dis', 7.3, -5.4], ['Muhimmat_Orta', 5.9, -5]
 /** Parça ve malzemeye göre dönüşüm */
 export function warpFor(part, m) {
   if (part === 'Yatay_Kuyruk') return stab;
+  if (part === 'Burun_Probu') { const q = body([0, 3.448, 11.653]); return (p) => (p[2] < 10 ? body(p) : [p[0] + q[0], p[1] + q[1] - 3.448, p[2] + q[2] - 11.653]); } // prob düz kalır
   if (part === 'Motor_Ic' || part === 'Egzoz_Nozulu') return engine;
   if (part === 'Inis_Takimi_Burun') return nose;
   if (part.startsWith('Inis_Takimi_Ana')) return m === 'Dikme' ? mainStrut : mainWheel;

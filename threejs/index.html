@@ -15,15 +15,29 @@
   button { font: inherit; color: inherit; border: 0; background: #dfe3e6; border-radius: 5px; padding: 6px 11px; cursor: pointer; }
   button:hover { background: #cdd3d8; }
   #panel div:first-child, #panel div:last-child { gap: 6px; }
-  #firlat, #ses { background: #3d4c5b; color: #fff; }
-  #firlat:hover, #ses:hover { background: #2c3945; }
+  #pilot, #kalkis, #inis, #firlat, #ses { background: #3d4c5b; color: #fff; }
+  #pilot:hover, #kalkis:hover, #inis:hover, #firlat:hover, #ses:hover { background: #2c3945; }
   :disabled, label:has(:disabled) { opacity: .45; cursor: default; }
-  #mach { position: fixed; top: 20px; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #mach { position: fixed; top: 20px; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 1px 6px #1d3346b0; }
+  #keys { position: fixed; left: 16px; right: 16px; bottom: calc(var(--panel, 90px) + 28px); display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
+  #keys[hidden] { display: none; }
+  #keys div { display: grid; gap: 6px; grid-template-columns: repeat(3, 56px); }
+  #keys div + div { grid-template-columns: 92px 92px; }
+  #keys button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; height: 52px; padding: 0; background: #f4f5f6d9; font-size: 13px; line-height: 1.25; }
+  #keys button b { display: block; font-size: 16px; }
+  #keys button.on { background: #3d4c5b; color: #fff; }
+  #keys [data-key=up] { grid-column: 2; } #keys [data-key=left] { grid-column: 1; }
+  #keys [data-key=fire] { background: #b83224e6; color: #fff; }
+  @media (max-width: 640px) { #mach { font-size: 19px; padding: 0 12px; } }
 </style>
 </head>
 <body>
 <div id="status">Model yükleniyor…</div>
 <div id="mach" hidden></div>
+<div id="keys" hidden>
+  <div><button data-key="up"><b>↑</b>Yüksel</button><button data-key="left"><b>←</b>Sol</button><button data-key="down"><b>↓</b>Alçal</button><button data-key="right"><b>→</b>Sağ</button></div>
+  <div><button data-key="gas"><b>W</b>Gaz</button><button data-key="fire"><b>Boşluk</b>Ateş</button></div>
+</div>
 <div id="panel">
   <div><button data-view="genel">Genel</button><button data-view="ust">Üst</button><button data-view="arka">Arka</button><button data-view="kokpit">Kokpit</button><button data-view="alt">Alt</button></div>
   <div>
@@ -34,7 +48,7 @@
     <label><input type="checkbox" data-toggle="fren">Fren paraşütü</label>
     <label><input type="checkbox" data-toggle="muhimmat">Mühimmat</label>
   </div>
-  <div><button id="firlat">Koltuğu fırlat</button><button id="ses">Ses hızını aş</button></div>
+  <div><button id="pilot">Kontrolü al</button><button id="kalkis">Kalkış yap</button><button id="inis">İniş yap</button><button id="firlat">Koltuğu fırlat</button><button id="ses">Ses hızını aş</button></div>
 </div>
 <script type="module" src="/src/main.js"></script>
 </body>
