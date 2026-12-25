@@ -127,18 +127,16 @@ export function createStage(kaan, { scene, ground, sun, camera, controls }) {
   const model = kaan.model, at = new THREE.Vector3(), next = new THREE.Vector3(), sunHome = sun.position.clone();
   model.rotation.order = 'YXZ'; scene.add(sun.target);
   const Y = new THREE.Vector3(0, 1, 0);
-  const X = new THREE.Vector3(1, 0, 0);
-  let W = null, saved = null, yaw = 0, tilt = 0;
+  let W = null, saved = null, yaw = 0;
   const follow = () => {
     sun.position.copy(sunHome).add(at); sun.target.position.copy(at);
     ground.position.set(at.x, saved ? .02 : 0, at.z); // yalnızca gölgeyi tutan saydam yüzey
   };
   return {
     /** Uçağın dünyadaki yeri */
-    at,
+    at, scene,
     get active() { return !!saved; },
     get heading() { return yaw; },
-    get tilt() { return tilt; },
     enter() {
       W ??= buildWorld();
       if (saved) return;
@@ -153,19 +151,27 @@ export function createStage(kaan, { scene, ground, sun, camera, controls }) {
       scene.remove(W.world, W.sky); scene.fog = null; scene.background.copy(saved.bg);
       camera.far = saved.far; camera.near = saved.near; camera.updateProjectionMatrix();
       sun.shadow.camera.far = saved.sfar; sun.shadow.camera.updateProjectionMatrix(); ground.material.opacity = saved.sh;
-      saved = null; yaw = tilt = 0; at.set(0, 0, 0); model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); follow();
+      saved = null; yaw = 0; at.set(0, 0, 0); model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); follow();
     },
-    /** Uçağı dünyada (x, y, z) noktasına götürür. Kamera uçakla birlikte ilerler ve döner. pivot: yunuslamanın merkezi (z), lean: kameranın tırmanış/dalışla eğilmesi */
-    move({ x = 0, y = 0, z = 0, heading = 0, pitch = 0, roll = 0, pivot = 0, lean = 0, jx = 0, jy = 0 }) {
+    /** Uçağı dünyada (x, y, z) noktasına götürür. Kamera uçakla birlikte ilerler ve döner. pivot: yunuslamanın merkezi (z) */
+    move({ x = 0, y = 0, z = 0, heading = 0, pitch = 0, roll = 0, pivot = 0, jx = 0, jy = 0 }) {
       next.set(x, y, z);
-      for (const v of [camera.position, controls.target]) v.sub(at).applyAxisAngle(Y, -yaw).applyAxisAngle(X, tilt - lean).applyAxisAngle(Y, heading).add(next);
-      at.copy(next); yaw = heading; tilt = lean;
+      for (const v of [camera.position, controls.target]) v.sub(at).applyAxisAngle(Y, heading - yaw).add(next);
+      at.copy(next); yaw = heading;
       model.rotation.set(-pitch, heading, roll);
       const p = new THREE.Vector3(0, 0, pivot);
       model.position.copy(at).add(p.clone().applyAxisAngle(Y, heading)).sub(p.applyEuler(model.rotation));
       model.position.x += jx; model.position.y += jy;
       follow(); W.sky.position.copy(camera.position);
     },
+    /** Serbest uçuş: duruş kuaterniyonla verilir, kameraya dokunulmaz. Yerde ana tekerin, havada gövdenin çevresinde döner */
+    pose(p, quat, heading, pivot) {
+      at.copy(p); yaw = heading; model.quaternion.copy(quat);
+      const k = Math.min(1, p.y / 25), cy = 2.4 * k, c = new THREE.Vector3(0, cy, pivot * (1 - k));
+      model.position.set(0, cy, pivot * (1 - k)).applyAxisAngle(Y, heading).add(at).sub(c.applyQuaternion(quat));
+      follow();
+    },
+    sky() { W.sky.position.copy(camera.position); },
     /** Kamerayı uçağa göre yerleştir */
     look(ax, ay, az) {
       controls.target.set(at.x, at.y + 2.6, at.z - .5);

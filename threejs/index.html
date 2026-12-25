@@ -21,22 +21,21 @@
   #mach { position: fixed; top: 20px; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 1px 6px #1d3346b0; }
   #keys { position: fixed; left: 16px; right: 16px; bottom: calc(var(--panel, 90px) + 28px); display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
   #keys[hidden] { display: none; }
-  #keys div { display: grid; gap: 6px; grid-template-columns: repeat(3, 56px); }
-  #keys div + div { grid-template-columns: 92px 92px; }
-  #keys button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; height: 52px; padding: 0; background: #f4f5f6d9; font-size: 13px; line-height: 1.25; }
-  #keys button b { display: block; font-size: 16px; }
+  #keys div { display: grid; gap: 5px; grid-template-columns: repeat(3, 60px); }
+  #keys button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; height: 48px; padding: 0; background: #f4f5f6d9; font-size: 12px; line-height: 1.2; }
+  #keys button b { display: block; font-size: 15px; }
   #keys button.on { background: #3d4c5b; color: #fff; }
-  #keys [data-key=up] { grid-column: 2; } #keys [data-key=left] { grid-column: 1; }
-  #keys [data-key=fire] { background: #b83224e6; color: #fff; }
-  @media (max-width: 640px) { #mach { font-size: 19px; padding: 0 12px; } }
+  #keys [data-key=fire] { grid-column: span 2; background: #b83224e6; color: #fff; }
+  .manual #panel > div:not(:last-child), .manual #panel :disabled { display: none; }
+  @media (max-width: 640px) { #mach { font-size: 17px; padding: 0 12px; box-sizing: border-box; } #keys { left: 8px; right: 8px; } #keys div { gap: 4px; grid-template-columns: repeat(3, 52px); } #keys button { font-size: 11px; } }
 </style>
 </head>
 <body>
 <div id="status">Model yükleniyor…</div>
 <div id="mach" hidden></div>
 <div id="keys" hidden>
-  <div><button data-key="up"><b>↑</b>Yüksel</button><button data-key="left"><b>←</b>Sol</button><button data-key="down"><b>↓</b>Alçal</button><button data-key="right"><b>→</b>Sağ</button></div>
-  <div><button data-key="gas"><b>W</b>Gaz</button><button data-key="fire"><b>Boşluk</b>Ateş</button></div>
+  <div><button data-key="back"><b>C</b>Geri bak</button><button data-key="down"><b>8 ↑</b>Dalış</button><button data-key="camera"><b>V</b>Kamera</button><button data-key="rollL"><b>4 ←</b>Sola yat</button><button data-key="up"><b>5 ↓</b>Tırman</button><button data-key="rollR"><b>6 →</b>Sağa yat</button></div>
+  <div><button data-key="exit"><b>F</b>Atla</button><button data-key="gas"><b>W</b>Gaz</button><button data-key="weapon"><b>Tab</b>Silah</button><button data-key="yawL"><b>A</b>Sola</button><button data-key="brake"><b>S</b>Fren</button><button data-key="yawR"><b>D</b>Sağa</button><button data-key="gear"><b>G</b>Takım</button><button data-key="fire"><b>Boşluk</b>Ateş</button></div>
 </div>
 <div id="panel">
   <div><button data-view="genel">Genel</button><button data-view="ust">Üst</button><button data-view="arka">Arka</button><button data-view="kokpit">Kokpit</button><button data-view="alt">Alt</button></div>

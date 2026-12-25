@@ -8,6 +8,7 @@ import { createDragChute } from './effects/dragchute.js';
 import { createSonic } from './effects/sonic.js';
 import { createStage } from './effects/stage.js';
 import { createWeapons } from './effects/weapons.js';
+import { createPilot } from './effects/pilot.js';
 import { createFlight } from './effects/flight.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -47,20 +48,18 @@ const views = {
   ust: [[0, 50, 2.01], [0, 0, 2]],
   firlatma: [[31, 9, 37], [0, 3, 4]],
   ucus: [[25, 8, 15], [0, 2.6, -1]],
-  takip: [[0, 9.5, -36], [0, 3.6, 8]],
   arka: [[9, 6.5, -20], [0, 2.8, -5]],
   kokpit: [[4.2, 7.6, 12], [0, 4.4, 6]],
   alt: [[13, 0.7, 9], [2, 2.4, -1]],
 };
 const anchor = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0); // uçağın dünyadaki yeri
-const SIDE = new THREE.Vector3(1, 0, 0);
-let heading = 0, tilt = 0;
+let heading = 0;
 function setView(name) {
   const [p, t] = views[name];
-  controls.target.set(...t).applyAxisAngle(SIDE, -tilt).applyAxisAngle(UP, heading).add(anchor);
+  controls.target.set(...t).applyAxisAngle(UP, heading).add(anchor);
   // Dar ekranda uçağın tamamı sığsın
   const k = Math.max(1, 1.35 / camera.aspect);
-  camera.position.set(...p).applyAxisAngle(SIDE, -tilt).applyAxisAngle(UP, heading).add(anchor).sub(controls.target).multiplyScalar(k).add(controls.target);
+  camera.position.set(...p).applyAxisAngle(UP, heading).add(anchor).sub(controls.target).multiplyScalar(k).add(controls.target);
   controls.update();
 }
 function resize() {
@@ -84,7 +83,7 @@ try {
   const ejection = createEjection(kaan, root);
   const drag = createDragChute(root);
   const stage = createStage(kaan, { scene, ground, sun, camera, controls });
-  const locate = () => { anchor.copy(stage.at); heading = stage.heading; tilt = stage.tilt; };
+  const locate = () => { anchor.copy(stage.at); heading = stage.heading; };
   const sonic = createSonic(kaan, root, stage);
 
   const on = {
@@ -98,6 +97,8 @@ try {
     setGear: (v, instant) => { toggle('takim').checked = v; kaan.setGear(v, instant); } });
 
   const weapons = createWeapons(kaan, stage, scene), speed = new THREE.Vector3();
+  const pilot = createPilot(kaan, stage, { camera, controls, engine, ejection, weapons, wheels: flight.wheels, pivot: flight.wheels[0][2],
+    head: new THREE.Vector3(...(root.userData.koltuk ?? [0, 4.13, 5.3])).add(new THREE.Vector3(0, .78, .12)), setGear: (v, instant) => { toggle('takim').checked = v; kaan.setGear(v, instant); } });
 
   set('muhimmat', false); // ilk uçuşta mühimmat yoktu
 
@@ -109,9 +110,9 @@ try {
     toggle('fren').disabled = toggle('takim').disabled = toggle('motor').disabled = fly;
     sonicBtn.disabled = sky || (out && !fly);
     ejectBtn.disabled = sky;
-    const pilot = mode === 'pilot';
-    pilotBtn.disabled = pilot || out || sonic.state.on || mode === 'kalkis' || mode === 'inis';
-    toggle('muhimmat').disabled = pilot; $('#keys').hidden = !pilot;
+    const manual = mode === 'pilot';
+    pilotBtn.disabled = manual || out || sonic.state.on || mode === 'kalkis' || mode === 'inis';
+    document.body.classList.toggle('manual', manual); $('#keys').hidden = !manual;
     upBtn.textContent = !sky || mode === 'durdu' ? 'Kalkış yap' : 'Sahneye dön';
     downBtn.textContent = mode === 'durdu' ? 'Sahneye dön' : 'İniş yap';
     upBtn.disabled = out || sonic.state.on; downBtn.disabled = upBtn.disabled || mode === 'kalkis' || mode === 'inis';
@@ -139,15 +140,21 @@ try {
     refresh();
   };
 
-  // Elle uçuş: 6 tuş (klavye ya da ekrandaki düğmeler)
+  // Elle uçuş tuşları. Sayısal tuş takımı olmayan klavyede ok tuşları aynı işi görür
   let stores = false;
-  const CODES = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'gas', Space: 'fire' };
+  const CODES = {
+    KeyW: 'gas', KeyS: 'brake', KeyA: 'yawL', KeyD: 'yawR', KeyC: 'back',
+    Numpad8: 'down', ArrowUp: 'down', Numpad5: 'up', Numpad2: 'up', ArrowDown: 'up', Numpad4: 'rollL', ArrowLeft: 'rollL', Numpad6: 'rollR', ArrowRight: 'rollR',
+    Space: 'fire', Tab: 'weapon', KeyG: 'gear', KeyV: 'camera', KeyF: 'exit',
+  };
+  const flying = () => flight.state.mode === 'pilot';
+  const ONCE = { weapon: weapons.next, gear: pilot.toggleGear, camera: pilot.nextCamera, exit: pilot.exit };
+  let firing = false;
   const press = (k, v) => {
     $(`[data-key=${k}]`).classList.toggle('on', v);
-    if (k !== 'fire') flight.keys[k] = v;
-    else if (v && flight.state.h > 15) weapons.fire(flight.velocity(speed));
+    if (k === 'fire') { firing = v; if (v) shoot(); } else if (k in pilot.keys) pilot.keys[k] = v; else if (v) ONCE[k]();
   };
-  const flying = () => flight.state.mode === 'pilot', release = () => { for (const k of Object.values(CODES)) press(k, false); };
+  const release = () => { for (const k of new Set(Object.values(CODES))) press(k, false); };
   for (const type of ['keydown', 'keyup']) addEventListener(type, (e) => {
     const k = CODES[e.code]; if (!k || !flying() || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault(); if (!e.repeat) press(k, type === 'keydown');
@@ -157,11 +164,22 @@ try {
     b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b.dataset.key, true); };
     b.onpointerup = b.onpointercancel = () => press(b.dataset.key, false);
   }
+  // Fare: sürükleyince etrafa bakılır, tıklayınca ateş edilir
+  const view = renderer.domElement; let drag0 = null;
+  view.addEventListener('pointerdown', (e) => { if (flying()) { drag0 = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; view.setPointerCapture(e.pointerId); } });
+  view.addEventListener('pointermove', (e) => {
+    if (!flying() || drag0?.id !== e.pointerId) return;
+    const dx = e.clientX - drag0.x, dy = e.clientY - drag0.y; drag0.far += Math.abs(dx) + Math.abs(dy); drag0.x = e.clientX; drag0.y = e.clientY;
+    if (drag0.far > 4) pilot.look(dx, dy);
+  });
+  view.addEventListener('pointerup', (e) => { if (flying() && drag0?.far <= 4 && e.pointerType === 'mouse' && e.button === 0) shoot(); drag0 = null; });
+  view.addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
+  const shoot = () => { if (pilot.armed) weapons.fire(pilot.velocity(speed)); };
   new ResizeObserver(([e]) => document.documentElement.style.setProperty('--panel', e.target.offsetHeight + 'px')).observe($('#panel'));
-  const disarm = () => { if (!flying()) return; release(); weapons.end(); set('muhimmat', stores); };
+  const disarm = () => { if (!flying()) return; release(); pilot.end(); weapons.end(); set('muhimmat', stores); };
   pilotBtn.onclick = () => {
     pilotBtn.blur(); stores = toggle('muhimmat').checked;
-    launch(flight.control); set('muhimmat', true); weapons.begin(); locate(); setView('takip');
+    set('muhimmat', true); weapons.begin(); launch(() => flight.control(pilot));
   };
 
   const launch = (go) => {
@@ -179,14 +197,15 @@ try {
     drag.update(dt);
     sonic.update(dt);
     if (flight.update(dt)) refresh();
-    if (flight.active) {
-      const w = weapons.state, armed = flying();
-      if (armed) weapons.update(dt, stage.at, flight.velocity(speed));
-      machLabel.textContent = flight.label() + (armed ? `  ·  Mühimmat ${weapons.reloading ? 'yükleniyor' : w.left}  ·  Vurulan ${w.hits}` : '');
-    }
+    if (flying()) {
+      const w = weapons.state;
+      if (firing) shoot();
+      pilot.update(dt); weapons.update(dt, pilot.position, pilot.velocity(speed));
+      machLabel.textContent = pilot.label() + (pilot.state.phase === 'ucus' ? `  ·  ${w.name} ${weapons.reloading ? 'yükleniyor' : w.left}  ·  Vurulan ${w.hits}` : '');
+    } else if (flight.active) machLabel.textContent = flight.label();
     if (sonic.state.on) machLabel.textContent = 'Mach ' + sonic.state.mach.toFixed(2).replace('.', ',');
     const e = ejection.state;
-    if (e.active && !e.flying && e.t < 12) { // kamera pilotu izler, kullanıcının açısı korunur
+    if (e.active && !flying() && !e.flying && e.t < 12) { // kamera pilotu izler, kullanıcının açısı korunur
       want.set(ejection.pilot.position.x * .7, Math.max(3, ejection.pilot.position.y * .62), 4);
       want.lerp(last, Math.exp(-dt * 5));
       camera.position.add(want).sub(last);
@@ -195,7 +214,7 @@ try {
     }
   };
   refresh();
-  window.kaan = Object.assign(kaan, { camera, controls, engine, ejection, drag, sonic, flight, stage, weapons, step, hold: false }); // konsoldan denemek için
+  window.kaan = Object.assign(kaan, { camera, controls, engine, ejection, drag, sonic, flight, stage, weapons, pilot, step, hold: false }); // konsoldan denemek için
   status.remove();
 } catch (e) {
   console.error(e);
@@ -205,6 +224,6 @@ const timer = new THREE.Timer();
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   if (!window.kaan?.hold) step(Math.min(.1, timer.getDelta()));
-  controls.update();
+  if (window.kaan?.flight.state.mode !== 'pilot') controls.update();
   renderer.render(scene, camera);
 });

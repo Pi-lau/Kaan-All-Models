@@ -84,7 +84,10 @@ export function createEjection(kaan, root) {
   const canopy = kaan.model.getObjectByName('Kanopi');
   const canopyHome = canopy.position.clone(), canopyFrom = new THREE.Quaternion(), q = new THREE.Quaternion(), spin = new THREE.Vector3(.8, .25, -.55).normalize();
   root.add(seat, pilot, chute, smoke, fire);
-  const s = { active: false, t: 0, flying: false };
+  const s = { active: false, t: 0, flying: false, alt: 0, down: false };
+  // Uçaktan atlanınca parçalar uçaktan ayrılıp dünyada kendi yoluna gider
+  const free = new THREE.Group(), lid = new THREE.Group(), carry = new THREE.Vector3(), canopyParent = canopy.parent, parts = [seat, pilot, chute, smoke, fire];
+  free.add(lid); lid.matrixAutoUpdate = false;
 
   // Fırlatma yolu: roket yanışı, sonra sürtünmeyle limit hıza iniş
   const height = (t) => {
@@ -101,10 +104,10 @@ export function createEjection(kaan, root) {
     const t = s.t, ts = t - T_SEAT;
     // Kanopi atılır, döner ve sağ tarafa düşer
     if (s.active) {
-      const floor = s.flying ? -200 : 1.08, y0 = canopyHome.y, land = s.flying ? 99 : (14 + Math.sqrt(196 + 19.6 * (y0 - floor))) / 9.8;
+      const floor = s.flying ? -200 : 1.08 - s.alt, y0 = canopyHome.y, land = s.flying ? 99 : (14 + Math.sqrt(196 + 19.6 * (y0 - floor))) / 9.8;
       const c = Math.min(t, land);
       canopy.position.set(-5.5 * c, y0 + 14 * c - 4.9 * c * c, canopyHome.z - 4 * c + wind(c));
-      q.setFromAxisAngle(spin, s.flying ? c * 5 : Math.PI * 2 * (c / land));
+      q.setFromAxisAngle(spin, s.flying || s.alt > 5 ? c * 5 : Math.PI * 2 * (c / land));
       canopy.quaternion.copy(canopyFrom).slerp(new THREE.Quaternion(), smooth(0, land, c)).premultiply(q);
       canopy.visible = canopy.position.z > -90;
     }
@@ -113,15 +116,16 @@ export function createEjection(kaan, root) {
     const tilt = -.12 * smooth(0, .5, ts);
     if (ts < T_SPLIT) { seat.position.copy(p); seat.rotation.set(tilt, 0, 0); }
     else {
-      const u0 = ts - T_SPLIT, v = -SINK + (30 + SINK) * Math.exp(-2 * (T_SPLIT - BURN)), h = p.y - .3;
+      const u0 = ts - T_SPLIT, v = -SINK + (30 + SINK) * Math.exp(-2 * (T_SPLIT - BURN)), h = p.y - .3 + s.alt;
       const land = s.flying ? 99 : (v + Math.sqrt(v * v + 19.6 * h)) / 9.8, u = Math.min(u0, land), k = u / land;
       seat.position.set(p.x + .6 * u, p.y + v * u - 4.9 * u * u, p.z + 4.5 * u + wind(ts) - wind(T_SPLIT));
       seat.rotation.set(s.flying ? tilt + u * 3 : tilt + (Math.PI * 1.5 - tilt) * k, 0, .4 * Math.sin(k * Math.PI));
     }
     // Pilot + paraşüt
     path(ts, p);
-    const hang = smooth(T_SPLIT - .2, T_SPLIT + .6, ts), ground = .62;
+    const hang = smooth(T_SPLIT - .2, T_SPLIT + .6, ts), ground = .62 - s.alt;
     const landed = !s.flying && ts > 1 && p.y + .2 < ground;
+    s.down = landed;
     if (landed) { // iniş anını bul ve orada dur
       let lo = 1, hi = ts;
       for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; path(m, a); if (a.y + .2 < ground) hi = m; else lo = m; }
@@ -163,8 +167,25 @@ export function createEjection(kaan, root) {
   return {
     state: s, seat, pilot,
     start(flying) { if (s.active) return; canopyFrom.copy(canopy.quaternion); Object.assign(s, { active: true, t: 0, flying }); },
+    /** Uçaktan atla: koltuk uçağın o anki yerinden dik yukarı çıkar, uçağın hızı havada söner */
+    bail(scene, heading, velocity) {
+      if (s.active) return;
+      root.updateWorldMatrix(true, true); const from = root.localToWorld(HOME.clone());
+      free.rotation.y = heading; free.position.copy(from).sub(a.copy(HOME).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)); s.alt = free.position.y = Math.max(0, free.position.y);
+      lid.matrix.copy(root.matrixWorld).invert().multiply(canopyParent.matrixWorld);
+      free.add(...parts); lid.add(canopy); scene.add(free); carry.copy(velocity).setY(0).multiplyScalar(.7);
+      this.start(false); place();
+    },
+    where(out) { return free.localToWorld(out.copy(pilot.position)); },
+    get landed() { return s.down; },
+    /** Paraşütçüyü yatayda kaydır */
+    steer(v, dt) {
+      if (s.down) return;
+      free.position.addScaledVector(carry, dt).addScaledVector(v, s.t > 2.5 ? dt : 0); carry.multiplyScalar(Math.exp(-1.4 * dt)); free.updateMatrixWorld(true);
+    },
     reset() {
-      Object.assign(s, { active: false, t: 0, flying: false });
+      if (free.parent) { root.add(...parts); canopyParent.add(canopy); free.removeFromParent(); }
+      Object.assign(s, { active: false, t: 0, flying: false, alt: 0, down: false });
       canopy.position.copy(canopyHome); canopy.quaternion.identity(); canopy.visible = true;
       kaan.setCanopy(false, true); place();
     },

@@ -16,7 +16,7 @@ Milli Muharip Uçak KAAN'ın üç boyutlu modelleri ve Three.js görüntüleyici
 | [KAAN_prototip.html](https://pi-lau.github.io/Kaan-All-Models/KAAN_prototip.html) | `modeller/KAAN_prototip_2024.glb` | 2024 ilk uçuş prototipi |
 | [KAAN_onceki.html](https://pi-lau.github.io/Kaan-All-Models/KAAN_onceki.html) | `modeller/KAAN_ilk_boya.glb` | Özgün boya |
 
-Görüntüleyicide pistten kalkış, seyir ve piste iniş yapılır; “Kontrolü al” ile uçak 6 tuşla uçurulur (ok tuşları: yön, W: gaz, Boşluk: mühimmat); kanopi ve iniş takımı açılıp kapanır; motor ateşleme, art yakıcı, fren paraşütü, koltuk fırlatma ve ses hızını aşma canlandırmaları vardır.
+Görüntüleyicide pistten kalkış, seyir ve piste iniş yapılır; “Kontrolü al” ile uçak klavyeyle uçurulur (W/S gaz-fren, A/D dümen, Num 8/5 veya ↑/↓ burun, Num 4/6 veya ←/→ yatış, G takım, Boşluk ateş, Tab silah, V kamera, C geri bakış, F atlama); kanopi ve iniş takımı açılıp kapanır; motor ateşleme, art yakıcı, fren paraşütü, koltuk fırlatma ve ses hızını aşma canlandırmaları vardır.
 
 GLB dosyalarındaki animasyonlar: `Kokpit_Ac`, `Inis_Takimi_Topla`.
 

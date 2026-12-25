@@ -64,15 +64,20 @@ export function createWeapons(kaan, stage, scene) {
   }
 
   const flying = [], fwd = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), tmp = new THREE.Vector3(), aim = new THREE.Vector3();
-  let wait = 0, reload = 0, lock = null, on = false;
-  const s = { left: slots.length, hits: 0 };
-  const reset = () => { for (const q of slots) q.rack.visible = true; s.left = slots.length; reload = 0; };
+  let wait = 0, lock = null, on = false, kind = 0;
+  const types = [['Füze', false], ['Seyir füzesi', true]].map(([name, big]) => ({ name, slots: slots.filter((q) => q.big === big), left: 0, reload: 0 }));
+  const s = { get left() { return types[kind].left; }, get name() { return types[kind].name; }, hits: 0 };
+  const fill = (t) => { for (const q of t.slots) q.rack.visible = true; t.left = t.slots.length; t.reload = 0; };
+  const reset = () => { types.forEach(fill); kind = 0; };
   const revive = () => { for (const t of targets) { t.alive = true; t.chased = 0; for (const b of t.boxes) { b.material = paint; b.scale.y = b === t.boxes[2] ? 5 : 6; b.position.y = b === t.boxes[2] ? 8 : 3; } } };
 
   return {
     state: s,
     get count() { return targets.filter((t) => t.alive).length; },
-    get reloading() { return reload > 0; },
+    get reloading() { return types[kind].reload > 0; },
+    next() { kind = (kind + 1) % types.length; },
+    explode: (p, big) => explode(p, big),
+    dust: (p) => emit(p.x, p.y, p.z, 1.6, .8, 3, .55, 0, 0, 0, .8, 0),
     begin() { on = true; reset(); revive(); s.hits = 0; field.visible = puffs.visible = true; },
     end() {
       if (!on) return;
@@ -81,19 +86,19 @@ export function createWeapons(kaan, stage, scene) {
     },
     /** velocity: uçağın dünyadaki hızı. Atış yapıldıysa true */
     fire(velocity) {
-      if (!on || wait > 0 || s.left === 0) return false;
-      const q = slots[slots.length - s.left]; s.left--; wait = GAP; if (s.left === 0) reload = RELOAD;
+      const w = types[kind]; if (!on || wait > 0 || w.left === 0) return false;
+      const q = w.slots[w.slots.length - w.left]; w.left--; wait = GAP; if (w.left === 0) w.reload = RELOAD;
       q.rack.updateWorldMatrix(true, false); q.rack.visible = false;
       const body = new THREE.Group(), inner = q.rack.clone(); inner.visible = true; inner.position.copy(q.center).negate(); body.add(inner);
       body.position.copy(q.center).applyMatrix4(q.rack.matrixWorld); q.rack.getWorldQuaternion(body.quaternion); scene.add(body);
       if (lock) lock.chased++;
-      flying.push({ body, v: velocity.clone().add(tmp.set(0, -3, 0)), t: 0, target: lock, goal: lock ? lock.at.clone() : null, big: q.big, len: q.len, top: velocity.length() + (q.big ? 110 : 260), smoke: 0 });
+      flying.push({ body, v: velocity.clone().add(tmp.set(0, -3, 0).applyQuaternion(body.quaternion)), t: 0, target: lock, goal: lock ? lock.at.clone() : null, big: q.big, len: q.len, top: velocity.length() + (q.big ? 110 : 260), smoke: 0 });
       return true;
     },
     update(dt, position, velocity) {
       if (!on) return;
       now += dt; wait -= dt; flash.intensity *= Math.exp(-dt * 7);
-      if (reload > 0 && (reload -= dt) <= 0) reset();
+      for (const t of types) if (t.reload > 0 && (t.reload -= dt) <= 0) fill(t);
 
       // Kilit: burnun 35° çevresinde, 6 km içindeki en uygun hedef
       fwd.copy(velocity).normalize(); lock = null; let best = 1e9;
