@@ -220,6 +220,7 @@ try {
       last.copy(want);
     }
   };
+  $('#bilgi').onclick = () => $('#ozellik').showModal();
   const quality = $('#grafik'); let keep = null; try { keep = localStorage.getItem('kaan-grafik'); } catch { /* yerel dosyada kapalı olabilir */ }
   if (keep && [...quality.options].some((o) => o.value === keep)) { quality.value = keep; graphics.set(keep); }
   quality.onchange = () => { graphics.set(quality.value); quality.blur(); try { localStorage.setItem('kaan-grafik', quality.value); } catch { /* önemli değil */ } };

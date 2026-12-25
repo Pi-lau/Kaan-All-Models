@@ -331,11 +331,18 @@ for (const [name, d] of Object.entries(M)) {
   if (d.em) x.setEmissiveTexture(atlas).setEmissiveFactor([.12, .12, .12]);
   if (d.e) x.setEmissiveFactor(d.e).setExtension('KHR_materials_emissive_strength', strength.createEmissiveStrength().setEmissiveStrength(d.s));
 }
-const root = doc.createNode('KAAN').setTranslation([0, 0, -cz]);
+// TUSAŞ'ın açıkladığı ölçüler: kanat açıklığı 13,4 m, uzunluk 20,3 m. 1 birim = 1 metre olur; özgün gövdede yalnızca kanat açıklığı tutturulur
+const span = [1e9, -1e9, 1e9, -1e9];
+for (const g of groups.values()) if (!/^(Muhimmat|Burun_Probu)/.test(g.part)) for (let i = 0; i < g.pos.length; i += 3) {
+  span[0] = Math.min(span[0], g.pos[i]); span[1] = Math.max(span[1], g.pos[i]); span[2] = Math.min(span[2], g.pos[i+2]); span[3] = Math.max(span[3], g.pos[i+2]);
+}
+const S = 13.4 / (span[1] - span[0]), SZ = K1 ? 20.3 / (span[3] - span[2]) : S;
+console.log({ olcek: +S.toFixed(4), boyOrani: +(SZ / S).toFixed(4) });
+const root = doc.createNode('KAAN').setTranslation([0, 0, -cz * SZ]).setScale([S, S, SZ]);
 
 const scene = doc.createScene('KAAN').addChild(root);
 // Efektlerin bağlandığı yerler (sahne koordinatı)
-if (K1) { const at = (x, y, z) => { const q = body([x, y, z + cz]); return [q[0], q[1], q[2] - cz]; }; scene.setExtras({ koltuk: at(0, 4.13, 5.3), lule: [1.265, 2.57, -9.2], kuyruk: at(0, 3.15, -10.9) }); }
+if (K1) { const at = (x, y, z) => { const q = body([x, y, z + cz]); return [q[0] * S, q[1] * S, (q[2] - cz) * SZ]; }; scene.setExtras({ koltuk: at(0, 4.13, 5.3), lule: [1.265 * S, 2.57 * S, -9.2 * SZ], kuyruk: at(0, 3.15, -10.9) }); }
 const meshes = {}, nodes = {};
 
 // ---- Menteşeler ve kapakların kapalı hâli (yuva ağzının köşeleri modelden okunur)

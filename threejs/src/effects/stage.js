@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { rand } from './util.js';
-import { Clouds, HAZE, SUN, boxShadows, buildMountains, buildSky, buildTrees, landMaterial, weather } from './world.js';
+import { Clouds, HAZE, HIGH, SUN, boxShadows, buildMountains, buildSky, buildTrees, landMaterial, weather } from './world.js';
 
 export const RUNWAY = 2600, WIDTH = 46, ORBIT = 5000; // pist boyu ve eni, ses hızı rotasının yarıçapı (m)
-const LAND = 44000;
+const LAND = 170000;
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -113,7 +113,9 @@ export function createStage(kaan, { renderer, scene, ground, sun, camera, contro
   model.rotation.order = 'YXZ'; scene.add(sun.target);
   const Y = new THREE.Vector3(0, 1, 0);
   let W = null, saved = null, yaw = 0;
+  const air = () => { const y = Math.max(0, at.y); HIGH.value = Math.min(1, y / 20400); if (scene.fog) { scene.fog.near = 900 + .35 * y; scene.fog.far = 27000 + 2.2 * y; } };
   const follow = () => {
+    air();
     sun.position.copy(sunHome).add(at); sun.target.position.copy(at);
     ground.position.set(at.x, saved ? .02 : 0, at.z); // yalnızca gölgeyi tutan saydam yüzey
   };
@@ -130,7 +132,7 @@ export function createStage(kaan, { renderer, scene, ground, sun, camera, contro
       studio.visible = false; scene.environment = env; scene.environmentIntensity = 1.15; sunHome.copy(SUN).multiplyScalar(34); sun.intensity = 4.4; sun.color.setRGB(1, .9, .76);
       scene.add(W.world, W.sky);
       scene.fog = new THREE.Fog(HAZE, 900, 27000); scene.background.copy(HAZE);
-      camera.far = 40000; camera.near = .5; camera.updateProjectionMatrix();
+      camera.far = 100000; camera.near = .5; camera.updateProjectionMatrix();
       sun.shadow.camera.far = 260; sun.shadow.camera.updateProjectionMatrix(); ground.material.opacity = .62;
     },
     exit() {

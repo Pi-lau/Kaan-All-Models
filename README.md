@@ -20,6 +20,24 @@ Görüntüleyicide pistten kalkış, seyir ve piste iniş yapılır; “Kontrol�
 
 Görüntü: zamansal kenar yumuşatma, HDR ışık, temas gölgesi, hacimli bulutlar. Yavaş bilgisayarda kalite kendiliğinden iner; “Grafik” menüsünden de seçilir.
 
+## Teknik özellikler
+
+| | |
+|---|---|
+| Kanat açıklığı | 13,4 m |
+| Kanat alanı | 71,6 m² |
+| Uzunluk | 20,3 m |
+| Yükseklik | 5 m |
+| Azami kalkış ağırlığı | 34.750 kg |
+| İtki | 2 × 13.150 kgf |
+| Azami hız | Mach 1,8 (40.000 ft) |
+| Servis tavanı | 16.764 m |
+| G sınırı | +9 / -3,5 G |
+
+Kaynak: [TUSAŞ KAAN sayfası](https://www.tusas.com/urunler/ucak/ozgun-gelistirme/kaan). Elle uçuşta azami hız, tavan ve G sınırı bu değerlere göredir; alçaktaki hız sınırı (Mach 1,1) ve hızlanma tahminidir.
+
+GLB dosyalarında 1 birim 1 metredir. Güncel gövdede kanat açıklığı ve uzunluk resmî ölçüdedir (uzunluğa burun probu dâhil değildir); özgün gövdede yalnızca kanat açıklığı tutturulmuştur.
+
 GLB dosyalarındaki animasyonlar: `Kokpit_Ac`, `Inis_Takimi_Topla`.
 
 ## Kaynak dosyalar
@@ -37,4 +55,4 @@ npm run convert -- kaan1       # ya da: prototip, klasik
 npm run standalone             # modeller/*.glb -> tek dosyalık KAAN*.html
 ```
 
-KAAN-1 gövde ölçüleri video karelerinden çıkarılmıştır; yaklaşıktır, resmî değildir.
+Gövdenin ayrıntılı hatları video karelerinden çıkarılmıştır; yaklaşıktır, resmî değildir.

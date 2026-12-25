@@ -19,7 +19,7 @@
   #pilot, #kalkis, #inis, #firlat, #ses { background: #3d4c5b; color: #fff; }
   #pilot:hover, #kalkis:hover, #inis:hover, #firlat:hover, #ses:hover { background: #2c3945; }
   :disabled, label:has(:disabled) { opacity: .45; cursor: default; }
-  #mach { position: fixed; top: 20px; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 1px 6px #1d3346b0; }
+  #mach { position: fixed; top: 20px; left: 0; right: 0; text-align: center; padding: 0 12px; box-sizing: border-box; font-size: clamp(17px, 2.5vw, 30px); font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 1px 6px #1d3346b0; }
   #keys { position: fixed; left: 16px; right: 16px; bottom: calc(var(--panel, 90px) + 28px); display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
   #keys[hidden] { display: none; }
   #keys div { display: grid; gap: 5px; grid-template-columns: repeat(3, 60px); }
@@ -28,7 +28,15 @@
   #keys button.on { background: #3d4c5b; color: #fff; }
   #keys [data-key=fire] { grid-column: span 2; background: #b83224e6; color: #fff; }
   .manual #panel > div:not(:last-child), .manual #panel :disabled { display: none; }
-  @media (max-width: 640px) { #mach { font-size: 17px; padding: 0 12px; box-sizing: border-box; } #keys { left: 8px; right: 8px; } #keys div { gap: 4px; grid-template-columns: repeat(3, 52px); } #keys button { font-size: 11px; } }
+  dialog { border: 0; border-radius: 8px; padding: 18px 22px; background: #f4f5f6; color: inherit; width: min(400px, calc(100vw - 76px)); }
+  dialog::backdrop { background: #1d232973; }
+  dialog h2 { margin: 0 0 10px; font-size: 18px; }
+  dialog table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  dialog th, dialog td { padding: 6px 0; border-top: 1px solid #d3d8dc; text-align: left; font-weight: 400; }
+  dialog td { text-align: right; font-weight: 600; }
+  dialog form { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  dialog a { color: #2c4f73; }
+  @media (max-width: 640px) { #keys { left: 8px; right: 8px; } #keys div { gap: 4px; grid-template-columns: repeat(3, 52px); } #keys button { font-size: 11px; } }
 </style>
 </head>
 <body>
@@ -38,8 +46,13 @@
   <div><button data-key="back"><b>C</b>Geri bak</button><button data-key="down"><b>8 ↑</b>Dalış</button><button data-key="camera"><b>V</b>Kamera</button><button data-key="rollL"><b>4 ←</b>Sola yat</button><button data-key="up"><b>5 ↓</b>Tırman</button><button data-key="rollR"><b>6 →</b>Sağa yat</button></div>
   <div><button data-key="exit"><b>F</b>Atla</button><button data-key="gas"><b>W</b>Gaz</button><button data-key="weapon"><b>Tab</b>Silah</button><button data-key="yawL"><b>A</b>Sola</button><button data-key="brake"><b>S</b>Fren</button><button data-key="yawR"><b>D</b>Sağa</button><button data-key="gear"><b>G</b>Takım</button><button data-key="fire"><b>Boşluk</b>Ateş</button></div>
 </div>
+<dialog id="ozellik" aria-labelledby="ozellik-ad">
+  <h2 id="ozellik-ad">KAAN teknik özellikleri</h2>
+  <table><tr><th scope="row">Kanat açıklığı</th><td>13,4 m</td></tr><tr><th scope="row">Kanat alanı</th><td>71,6 m²</td></tr><tr><th scope="row">Uzunluk</th><td>20,3 m</td></tr><tr><th scope="row">Yükseklik</th><td>5 m</td></tr><tr><th scope="row">Azami kalkış ağırlığı</th><td>34.750 kg</td></tr><tr><th scope="row">İtki</th><td>2 × 13.150 kgf</td></tr><tr><th scope="row">Azami hız</th><td>Mach 1,8 (40.000 ft)</td></tr><tr><th scope="row">Servis tavanı</th><td>16.764 m</td></tr><tr><th scope="row">G sınırı</th><td>+9 / -3,5 G</td></tr></table>
+  <form method="dialog"><a href="https://www.tusas.com/urunler/ucak/ozgun-gelistirme/kaan" target="_blank" rel="noopener">Kaynak: TUSAŞ</a><button>Kapat</button></form>
+</dialog>
 <div id="panel">
-  <div><button data-view="genel">Genel</button><button data-view="ust">Üst</button><button data-view="arka">Arka</button><button data-view="kokpit">Kokpit</button><button data-view="alt">Alt</button></div>
+  <div><button data-view="genel">Genel</button><button data-view="ust">Üst</button><button data-view="arka">Arka</button><button data-view="kokpit">Kokpit</button><button data-view="alt">Alt</button><button id="bilgi">Teknik özellikler</button></div>
   <div>
     <label><input type="checkbox" data-toggle="donus">Otomatik dönüş</label>
     <label><input type="checkbox" data-toggle="motor">Motoru ateşle</label>

@@ -11,6 +11,10 @@ const STORES = ['Muhimmat_Dis', 'Muhimmat_Orta', 'Muhimmat_Ic'];
  */
 export async function loadKaan(url = 'kaan.glb') {
   const { scene: model, animations } = await new GLTFLoader().loadAsync(url);
+  // Dosya gerçek metre ölçüsündedir; sahne, 1 birim = METRE olacak biçimde kurulu
+  const body = model.children[0], unit = body.scale.y;
+  body.scale.divideScalar(unit); body.position.divideScalar(unit);
+  for (const k of ['koltuk', 'lule', 'kuyruk']) if (model.userData[k]) model.userData[k] = model.userData[k].map((x) => x / unit);
   let engine; const done = new Set();
   model.traverse((o) => {
     if (!o.isMesh) return;

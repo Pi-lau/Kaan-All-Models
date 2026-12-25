@@ -1,8 +1,12 @@
 import * as THREE from 'three';
-import { clamp, smooth } from './util.js';
+import { METRE, clamp, smooth } from './util.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-const VMAX = 420, IDLE = 110, GEAR_TIME = 3.6, RESPAWN = 3.2, CENTER = 2500, EDGE = 10500, CEIL = 3400;
+const VMAX = 420, IDLE = 110, GEAR_TIME = 3.6, RESPAWN = 3.2, CENTER = 2500, EDGE = 10500, G = 9.81 / METRE;
+// TUSAŞ'ın açıkladığı sınırlar: 40.000 ft'te Mach 1,8, tavan 16.764 m, +9 / -3,5 G. Deniz seviyesindeki Mach 1,1 bizim tahminimizdir
+const CEIL = 16764 / METRE, GMAX = 9, GMIN = -3.5;
+const sound = (y) => Math.sqrt(401.87 * (288.15 - .0065 * Math.min(11000, y * METRE))) / METRE;
+const fastest = (y) => sound(y) * (1.1 + .7 * clamp(y * METRE / 12192));
 const CAMS = [{ name: 'Yakın', d: 34, h: 6.2 }, { name: 'Uzak', d: 58, h: 10 }, { name: 'Kokpit' }];
 
 /**
@@ -12,9 +16,9 @@ const CAMS = [{ name: 'Yakın', d: 34, h: 6.2 }, { name: 'Uzak', d: 58, h: 10 },
 export function createPilot(kaan, stage, { camera, controls, engine, ejection, weapons, setGear, head, wheels, pivot }) {
   const model = kaan.model;
   const keys = { gas: false, brake: false, yawL: false, yawR: false, down: false, up: false, rollL: false, rollR: false, back: false };
-  const s = { on: false, phase: 'ucus', t: 0, v: 0, ground: true, gear: true, gearT: 9, edge: false, stall: false, cam: 0, heading: 0, pitch: 0 };
+  const s = { on: false, phase: 'ucus', t: 0, v: 0, ground: true, gear: true, gearT: 9, edge: false, stall: false, cam: 0, heading: 0, pitch: 0, g: 1 };
   const P = new THREE.Vector3(), Q = new THREE.Quaternion(), D = new THREE.Vector3(0, 0, 1); // yer, duruş, gidiş yönü
-  const F = new THREE.Vector3(), U = new THREE.Vector3(), L = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion();
+  const F = new THREE.Vector3(), U = new THREE.Vector3(), L = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), was = new THREE.Vector3(), q = new THREE.Quaternion();
   const inp = { p: 0, r: 0, y: 0 };
   const axes = () => { F.copy(Z).applyQuaternion(Q); U.copy(Y).applyQuaternion(Q); L.copy(X).applyQuaternion(Q); };
   const turn = (axis, ang) => Q.multiply(q.setFromAxisAngle(axis, ang)); // uçağın kendi ekseninde
@@ -28,26 +32,33 @@ export function createPilot(kaan, stage, { camera, controls, engine, ejection, w
     s.heading += steer * .5 * clamp(s.v / 12, -1, 1) * clamp(1.15 - s.v / 90, .1, 1) * dt;
     s.pitch += ((inp.p > .3 && s.v > 58 ? .2 : 0) - s.pitch) * soft(1.6);
     s.bank = (s.bank ?? 0) * (1 - soft(6));
-    Q.setFromEuler(new THREE.Euler(-s.pitch, s.heading, s.bank, 'YXZ')); axes();
+    s.g = 1; Q.setFromEuler(new THREE.Euler(-s.pitch, s.heading, s.bank, 'YXZ')); axes();
     D.set(Math.sin(s.heading), 0, Math.cos(s.heading)); P.y = 0;
     if (s.pitch > .13 && s.v > 70 && inp.p > .3) { s.ground = false; D.y = .04; D.normalize(); P.y = .02; }
   }
   function air(dt, soft) {
-    axes();
+    axes(); was.copy(D);
     const bank = Math.atan2(L.y, U.y), upright = Math.abs(F.y) < .9;
     // Bölge sınırı ve tavan: uçak kendiliğinden geri döner
     const dx = -P.x, dz = CENTER - P.z, off = Math.atan2(dx, dz) - Math.atan2(F.x, F.z), back = Math.atan2(Math.sin(off), Math.cos(off));
-    s.edge = s.phase === 'ucus' && Math.hypot(dx, dz) > EDGE && Math.abs(back) > .5;
+    const away = Math.hypot(dx, dz);
+    s.edge = s.phase === 'ucus' && away > EDGE + 5500 * smooth(2600, 6000, P.y) && Math.abs(back) > .5;
     let { p, r, y } = inp, level = 0;
-    if (s.edge) { p = r = y = 0; level = -.95 * Math.sign(back); Q.premultiply(q.setFromAxisAngle(Y, .3 * Math.sign(back) * dt)); }
-    if (P.y > CEIL && F.y > -.05) turn(X, .9 * smooth(CEIL, CEIL + 500, P.y) * dt * Math.sign(U.y || 1));
+    if (s.edge) { p = r = y = 0; level = -.95 * Math.sign(back); }
+    if (away > 13000 && P.y + D.y * s.v * 5 < 2600 && F.y < .3) { a.crossVectors(F, Y); if (a.lengthSq() > .01) Q.premultiply(q.setFromAxisAngle(a.normalize(), .3 * dt)); } // dağlara dalmasın
 
     const slow = smooth(72, 52, s.v); s.stall = slow > .35;
     const grip = .25 + .75 * smooth(65, 150, s.v);
-    turn(X, -p * Math.min(.85, 150 / s.v) * grip * dt); turn(Z, r * 2.5 * grip * dt); turn(Y, y * .32 * grip * dt);
+    const veer = L.y * clamp(48 / s.v, Math.min(.13, 3 * G / s.v), .42) - (s.edge ? Math.sign(back) * Math.max(0, Math.min(.4, 8 * G / s.v) - Math.abs(L.y) * .13) : 0); // yatınca döner
+    // Burun hızı, uçağın taşıyabileceği G'yi aşamaz
+    const side = Math.abs(veer * L.y) * s.v / G, most = (GMAX - U.y - side) * G / s.v, least = (GMIN - U.y - side) * G / s.v;
+    let w = p * Math.min(.85, p > 0 ? most : -least) * grip;
+    if (upright && Math.abs(p) < .1 && U.y > .3 && (s.edge || Math.abs(D.y) < .55)) w -= D.y * (s.edge ? 1.5 : .55);
+    const rise = F.y > 0 ? s.v * s.v / (2.8 * G) * (1 - Math.sqrt(1 - F.y * F.y)) : 0; // burnu düzeltene kadar kazanılacak yükseklik
+    if (P.y + rise > CEIL && F.y > -.02) w = U.y > 0 ? Math.min(w, least * .85 * smooth(-.02, .06, F.y)) : Math.max(w, most * .5);
+    turn(X, -clamp(w, Math.min(0, least), Math.max(0, most)) * dt); turn(Z, r * 2.5 * grip * dt); turn(Y, y * .32 * grip * dt);
     if (upright && Math.abs(r) < .1 && (s.edge || Math.abs(bank) < 1.3)) turn(Z, (level - bank) * (s.edge ? 1.6 : .4) * dt); // tuş bırakılınca yavaşça düzelir
-    if (upright && Math.abs(p) < .1 && U.y > .3 && (s.edge || Math.abs(D.y) < .55)) turn(X, D.y * (s.edge ? 1.5 : .55) * dt);
-    Q.premultiply(q.setFromAxisAngle(Y, -L.y * clamp(48 / s.v, .13, .42) * dt)); // yatınca döner
+    Q.premultiply(q.setFromAxisAngle(Y, -veer * dt));
     if (slow > 0 || s.phase === 'atladi') { a.crossVectors(F, Y); if (a.lengthSq() > .01) Q.premultiply(q.setFromAxisAngle(a.normalize(), -(slow * .55 + (s.phase === 'atladi' ? .06 : 0)) * dt)); } // tutunma kaybı: burun düşer
     Q.normalize(); axes();
 
@@ -58,9 +69,10 @@ export function createPilot(kaan, stage, { camera, controls, engine, ejection, w
       const most = (3.5 + P.y * .3) / s.v; if (D.y < -most) { D.y += (-most - D.y) * soft(6); D.normalize(); }
       if (F.y < .03 && Math.abs(p) < .1 + .9 * smooth(14, 4, P.y)) turn(X, -(.03 - F.y) * 1.6 * smooth(40, 8, P.y) * dt);
     }
-    const drag = keys.gas ? 5 + 19 * (1 - s.v / VMAX) : keys.brake ? -15 : clamp((IDLE - s.v) * .07, -9, 3);
+    const drag = keys.gas ? 24 * (1 - (s.v / fastest(P.y)) ** 2) : keys.brake ? -15 : clamp((IDLE - s.v) * .07, -9, 3);
     s.v = Math.max(40, s.v + (drag - 5.5 * D.y - (s.gear && s.v > 120 ? 5 : 0) - Math.abs(p) * s.v * .008) * dt);
-    if (s.v > VMAX + 40) s.v = VMAX + 40;
+    s.v = Math.min(s.v, fastest(P.y) * 1.03);
+    s.g += (a.copy(D).sub(was).multiplyScalar(s.v / dt / G).add(Y).dot(U) - s.g) * soft(6);
   }
   function touch() {
     // Kanat ucu, burun ya da gövde yere değiyor mu
@@ -159,8 +171,8 @@ export function createPilot(kaan, stage, { camera, controls, engine, ejection, w
     label() {
       if (s.phase === 'dustu') return 'Uçak düştü';
       if (s.phase === 'atladi') return ejection.landed ? 'Yere indin  ·  F: yeni uçak' : 'Atladın  ·  F: yeni uçak';
-      return `${s.edge ? 'Bölge sınırı  ·  ' : s.stall && !s.ground ? 'Hız düşük!  ·  ' : ''}${Math.round(Math.abs(s.v) * 3.6)} km/sa  ·  ${Math.round(P.y)} m`;
+      return `${s.edge ? 'Bölge sınırı  ·  ' : s.stall && !s.ground ? 'Hız düşük!  ·  ' : ''}${Math.round(Math.abs(s.v) * METRE * 3.6)} km/sa  ·  Mach ${tr(Math.abs(s.v) / sound(P.y), 2)}  ·  ${Math.round(P.y * METRE)} m  ·  ${tr(s.g, 1)} G`;
     },
   };
 }
-const held = {};
+const held = {}, tr = (x, n) => x.toFixed(n).replace('.', ',').replace(/^-(?=[0,]+$)/, '');

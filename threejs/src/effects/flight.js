@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Puffs, clamp, rand, smooth } from './util.js';
+import { METRE, Puffs, clamp, rand, smooth } from './util.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const H = 98, START = 60, TOUCH = 420, DEG = Math.PI / 180; // seyir yüksekliği, kalkışın başladığı ve tekerin değdiği yer (m)
@@ -131,7 +131,7 @@ export function createFlight(kaan, stage, { scene, controls, engine, drag, setGe
     },
     label() {
       const name = { kalkis: s.h > 0 ? 'Tırmanış' : 'Kalkış', seyir: 'Seyir', inis: s.touch !== null ? 'Yerde' : 'İniş', durdu: 'Durdu' }[s.mode];
-      return `${name}  ·  ${Math.round(s.v * 3.6)} km/sa  ·  ${Math.round(s.h)} m`;
+      return `${name}  ·  ${Math.round(s.v * METRE * 3.6)} km/sa  ·  ${Math.round(s.h * METRE)} m`;
     },
   };
 }

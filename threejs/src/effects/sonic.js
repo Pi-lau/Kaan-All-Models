@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { NOISE, glow, smooth } from './util.js';
+import { METRE, NOISE, glow, smooth } from './util.js';
 import { ORBIT } from './stage.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,7 +79,7 @@ export function createSonic(kaan, root, stage) {
     stop() { Object.assign(s, { on: false, mach: 0 }); stage.exit(); place(); },
     update(dt) {
       if (!s.on) return;
-      s.t += dt; s.dist += dt * 340 * s.mach;
+      s.t += dt; s.dist += dt * 340 / METRE * s.mach;
       place();
     },
   };

@@ -10,20 +10,23 @@ const VN = /* glsl */`
   float n2(vec2 x){ vec2 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
   float f2(vec2 p){ return .5*n2(p)+.27*n2(p*2.03+3.)+.15*n2(p*4.1+7.)+.08*n2(p*8.3+1.); }`;
 
+/** İrtifa: 0 yerde, 1 hizmet tavanında. Gökyüzü koyulaşır, pus incelir */
+export const HIGH = { value: 0 };
+
 export function buildSky() {
   const make = (env) => {
     const m = new THREE.Mesh(new THREE.SphereGeometry(3000, 48, 32), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { sun: { value: SUN }, low: { value: HAZE } }, defines: { ENV: env ? 1 : 0 },
+      side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { sun: { value: SUN }, low: { value: HAZE }, high: env ? { value: 0 } : HIGH }, defines: { ENV: env ? 1 : 0 },
       vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform vec3 sun, low; varying vec3 d; ${VN}
+      fragmentShader: `uniform vec3 sun, low; uniform float high; varying vec3 d; ${VN}
         void main(){ vec3 v=normalize(d); float y=max(v.y,0.), m=max(0.,dot(v,sun));
-          vec3 c=mix(low,vec3(.17,.36,.72),1.-exp(-y*4.2)); c=mix(c,vec3(.055,.16,.46),smoothstep(.25,1.,y));
+          vec3 c=mix(low,vec3(.17,.36,.72),1.-exp(-y*(4.2+7.*high))); c=mix(c,vec3(.055,.16,.46),smoothstep(.25,1.,y)); c=mix(c,vec3(.02,.06,.22),high*.75*smoothstep(.02,.6,y));
           float warm=exp(-y*5.); c+=vec3(1.,.72,.42)*(pow(m,6.)*.16*(.4+warm)+pow(m,60.)*.3)+vec3(1.,.9,.75)*pow(m,900.)*2.5;
           #if ENV
             c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(1.02,1.,.98),.5); c=mix(c,vec3(.2,.22,.13),smoothstep(.02,-.06,v.y));
           #else
             c+=vec3(1.,.93,.82)*smoothstep(.99990,.99996,m)*45.;
-            if(v.y>.03){ vec2 p=v.xz/(v.y+.16); float k=f2(p*vec2(.9,2.4)+f2(p*1.7)*1.3), q=smoothstep(.5,.86,k)*smoothstep(.03,.25,v.y)*.55; c=mix(c,vec3(.98,.98,1.)+pow(m,8.)*.5,q); }
+            if(v.y>.03){ vec2 p=v.xz/(v.y+.16); float k=f2(p*vec2(.9,2.4)+f2(p*1.7)*1.3), q=smoothstep(.5,.86,k)*smoothstep(.03,.25,v.y)*.55*(1.-smoothstep(.4,.7,high)); c=mix(c,vec3(.98,.98,1.)+pow(m,8.)*.5,q); }
           #endif
           gl_FragColor=vec4(c,1.); }`,
     }));
@@ -144,15 +147,15 @@ export class Clouds extends THREE.Mesh {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
     g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('look', new THREE.InstancedBufferAttribute(look, 3));
     super(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { tex: { value: tex }, sun: { value: SUN }, haze: { value: HAZE } },
+      uniforms: { tex: { value: tex }, sun: { value: SUN }, haze: { value: HAZE }, high: HIGH },
       vertexShader: `attribute vec4 at; attribute vec3 look; uniform vec3 sun; varying vec2 u,p; varying vec2 s; varying float hgt,dist,fwd;
         void main(){ vec4 q=viewMatrix*vec4(at.xyz,1.); float c=cos(look.x), n=sin(look.x); p=position.xy; vec2 r=mat2(c,n,-n,c)*position.xy; q.xy+=r*at.w*vec2(1.,.78);
           u=(position.xy*.5+.5)*.5*.98+.005+vec2(mod(look.y,2.),floor(look.y/2.))*.5; vec3 sv=(viewMatrix*vec4(sun,0.)).xyz; s=transpose(mat2(c,n,-n,c))*sv.xy; fwd=max(0.,dot(normalize(q.xyz),sv)); hgt=look.z+r.y*.45; dist=-q.z; gl_Position=projectionMatrix*q; }`,
-      fragmentShader: `uniform sampler2D tex; uniform vec3 haze; varying vec2 u,p,s; varying float hgt,dist,fwd;
+      fragmentShader: `uniform sampler2D tex; uniform vec3 haze; uniform float high; varying vec2 u,p,s; varying float hgt,dist,fwd;
         void main(){ vec2 t=texture2D(tex,u).rg; float a=t.r*.62*smoothstep(15.,140.,dist); if(a<.004) discard;
           float l=clamp(.5+(t.g-texture2D(tex,u+s*.035).g)*2.4+hgt*.42+dot(p,s)*.22,0.,1.);
           vec3 c=mix(vec3(.46,.55,.68),vec3(1.16,1.1,1.02),l)+vec3(1.,.8,.55)*pow(fwd,10.)*.55*(1.-t.r*.6);
-          c=mix(c,haze*1.05,1.-exp(-dist/15000.)); gl_FragColor=vec4(c*a,a); }` }));
+          c=mix(c,haze*1.05,1.-exp(-dist/(15000.+45000.*high))); gl_FragColor=vec4(c*a,a); }` }));
     this.frustumCulled = false; this.renderOrder = 1; this.list = list; this.PER = PER; this.last = new THREE.Vector3(1e9, 0, 0); this.sort(this.last);
     this.onBeforeRender = (r, s, cam) => { const e = cam.matrixWorld.elements; if (Math.hypot(e[12] - this.last.x, e[14] - this.last.z) > 60) this.sort(this.last.set(e[12], e[13], e[14])); };
   }

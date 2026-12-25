@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+export const METRE = .82; // sahnedeki 1 birimin metre karşılığı (kanat açıklığı 13,4 m)
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const rand = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
